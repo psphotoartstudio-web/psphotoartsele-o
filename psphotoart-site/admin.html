@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel do Fotógrafo · PS Photoart</title>
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="img/icone.png">
+  <meta name="theme-color" content="#116ab0">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="admin">
+
+  <!-- Login -->
+  <div id="telaLogin" class="caixa oculto">
+    <img class="logo-grande" src="img/logo.png" alt="PS Photoart">
+    <h1 style="text-align:center">Painel do fotógrafo</h1>
+    <p>Entre com o e-mail e a senha que você criou no Supabase.</p>
+    <form id="formLogin">
+      <label for="email">E-mail</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="senhaLogin">Senha</label>
+      <input id="senhaLogin" type="password" autocomplete="current-password" required>
+      <button class="principal" type="submit">Entrar</button>
+      <div id="erroLogin" class="erro"></div>
+    </form>
+  </div>
+
+  <!-- Painel -->
+  <div id="telaPainel" class="oculto">
+    <header class="topo">
+      <div class="marca"><img src="img/logo.png" alt="PS Photoart"> painel</div>
+      <div>
+        <button id="btnVoltar" class="oculto">← Galerias</button>
+        <a class="botao" href="editor.html">Estilos de edição</a>
+        <button id="btnSair">Sair</button>
+      </div>
+    </header>
+
+    <!-- Lista de galerias -->
+    <div id="vistaLista" class="painel">
+      <div class="saudacao">
+        <div>
+          <h1>Olá, Paulo!</h1>
+          <p class="detalhe">Veja o que cada galeria está esperando.</p>
+        </div>
+        <button id="btnNova" class="principal grande">+ Criar galeria</button>
+      </div>
+
+      <div class="resumo" id="resumo">
+        <button class="stat ativo" data-f="todas"><span>Galerias</span><strong id="sTodas">–</strong></button>
+        <button class="stat" data-f="aguardando"><span>Aguardando o cliente</span><strong id="sAguardando">–</strong></button>
+        <button class="stat" data-f="editar"><span>Para editar e entregar</span><strong id="sEditar">–</strong></button>
+        <button class="stat" data-f="entregues"><span>Entregues</span><strong id="sEntregues">–</strong></button>
+      </div>
+
+      <form id="formNova" class="cartao oculto">
+        <strong>Nova galeria</strong>
+        <div class="campos">
+          <div><label for="nNome">Nome do evento *</label><input id="nNome" required placeholder="Ex.: Casamento Ana e João"></div>
+          <div><label for="nCliente">Cliente</label><input id="nCliente" placeholder="Ex.: Ana Souza"></div>
+          <div><label for="nData">Data do evento</label><input id="nData" type="date"></div>
+          <div><label for="nLimite">Fotos no pacote</label><input id="nLimite" type="number" min="1" placeholder="Ex.: 50"></div>
+          <div><label for="nSenha">Senha do cliente *</label><input id="nSenha" required></div>
+        </div>
+        <div class="acoes"><button class="principal" type="submit">Criar galeria</button><button type="button" id="btnCancelarNova">Cancelar</button></div>
+        <div id="erroNova" class="erro"></div>
+      </form>
+
+      <h2 id="tituloLista">Suas galerias</h2>
+      <div id="listaGalerias" class="cartoes-galeria"><p class="detalhe">Carregando…</p></div>
+    </div>
+
+    <!-- Uma galeria -->
+    <div id="vistaGaleria" class="painel oculto">
+      <h2 id="gTitulo"></h2>
+      <div class="cartao">
+        <div id="gDetalhe" class="detalhe"></div>
+        <label>Link para o cliente</label>
+        <input id="gLink" readonly>
+        <div class="acoes">
+          <button id="btnCopiarLink">Copiar link</button>
+          <button id="btnWhats">Copiar mensagem para WhatsApp</button>
+          <a id="btnAbrirCliente" class="botao" target="_blank" rel="noopener">Ver como o cliente</a>
+        </div>
+        <div id="gSenhaAviso" class="detalhe oculto" style="margin-top:10px"></div>
+      </div>
+
+      <div class="cartao">
+        <strong>Enviar fotos</strong>
+        <p class="detalhe">Arraste as fotos em JPG aqui. O site cria versões leves com marca d'água para o cliente; os seus originais não saem do seu computador.</p>
+        <div id="areaEnvio" class="area-envio" style="margin-top:12px">
+          Arraste as fotos aqui ou clique para escolher
+          <input id="arquivos" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+        </div>
+        <label for="estiloEnvio">Aplicar estilo de edição nas fotos que o cliente vê</label>
+        <select id="estiloEnvio"><option value="">Sem edição (fotos já editadas)</option></select>
+        <label class="marcar"><input id="separarAuto" type="checkbox" checked> Separar automaticamente (descarta tremidas, olhos fechados e repetidas)</label>
+        <div id="statusEnvio" class="detalhe" style="margin-top:10px"></div>
+        <div class="progresso"><div id="barraEnvio"></div></div>
+      </div>
+
+      <div class="cartao">
+        <strong>Descarte</strong>
+        <p id="resumoDescarte" class="detalhe"></p>
+        <div class="acoes">
+          <button id="btnVerDescarte" class="oculto">Ver fotos descartadas</button>
+          <button id="btnReanalisar">Refazer separação</button>
+        </div>
+        <div id="gradeDescartadas" class="grade grade-descarte oculto"></div>
+      </div>
+
+      <div class="cartao">
+        <strong>Fotos escolhidas pelo cliente</strong>
+        <p id="gResumo" class="detalhe"></p>
+        <label>Nomes dos arquivos (para achar no Lightroom)</label>
+        <textarea id="gNomes" class="lista-nomes" readonly></textarea>
+        <div class="acoes">
+          <button id="btnCopiarNomes">Copiar nomes</button>
+          <button id="btnBaixarLista">Baixar lista (.txt)</button>
+          <button id="btnAtualizar">Atualizar</button>
+        </div>
+        <div id="gComentarios" style="margin-top:14px"></div>
+      </div>
+
+      <div class="cartao">
+        <strong>Entrega final</strong>
+        <p class="detalhe">Depois de editar as fotos escolhidas (pasta <strong>Editadas</strong>), arraste aqui. O site junta pelo nome do arquivo. O cliente baixa por 3 meses depois da entrega.</p>
+        <label for="tamanhoFinal">Tamanho dos arquivos</label>
+        <select id="tamanhoFinal">
+          <option value="grande">Grande: 3600 px no lado maior (recomendado)</option>
+          <option value="media">Médio: 2400 px, ocupa menos espaço</option>
+          <option value="original">Original, sem reduzir (ocupa muito espaço)</option>
+        </select>
+        <div id="areaFinais" class="area-envio" style="margin-top:12px">
+          Arraste as fotos editadas aqui ou clique para escolher
+          <input id="arquivosFinais" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+        </div>
+        <div id="statusFinais" class="detalhe" style="margin-top:10px"></div>
+        <div class="progresso"><div id="barraFinais"></div></div>
+        <p id="entResumo" class="detalhe" style="margin-top:12px"></p>
+        <p id="entFaltando" class="detalhe"></p>
+        <div class="acoes">
+          <button id="btnLiberar" class="principal">Liberar entrega ao cliente</button>
+          <button id="btnMsgEntrega" class="oculto">Copiar mensagem de entrega</button>
+          <button id="btnProrrogar" class="oculto">Prorrogar 30 dias</button>
+          <button id="btnApagarFinais" class="perigo oculto">Apagar arquivos finais</button>
+        </div>
+      </div>
+
+      <div class="cartao">
+        <button id="btnExcluir" class="perigo">Excluir galeria e todas as fotos</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="aviso" class="aviso oculto"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="config.js"></script>
+  <script src="separacao.js"></script>
+  <script src="lut.js"></script>
+  <script src="entrega.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

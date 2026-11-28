@@ -1,0 +1,551 @@
+// ===== Painel do fotógrafo =====
+let galeriaAtual = null;
+let senhaRecente = {}; // senha mostrada logo após criar (o banco guarda só a versão protegida)
+
+function avisar(texto) {
+  const el = $('aviso');
+  el.textContent = texto;
+  el.classList.remove('oculto');
+  clearTimeout(avisar.t);
+  avisar.t = setTimeout(() => el.classList.add('oculto'), 3500);
+}
+
+async function copiar(texto, msg) {
+  try { await navigator.clipboard.writeText(texto); avisar(msg || 'Copiado!'); }
+  catch (e) { avisar('Não deu para copiar automaticamente. Selecione e copie.'); }
+}
+
+function senhaSugerida() {
+  const letras = 'abcdefghjkmnpqrstuvwxyz23456789';
+  let s = '';
+  for (let i = 0; i < 6; i++) s += letras[Math.floor(Math.random() * letras.length)];
+  return s;
+}
+
+function linkCliente(g) {
+  const base = location.origin + location.pathname.replace(/[^/]*$/, '');
+  return base + '?g=' + g.codigo;
+}
+
+// Busca todas as linhas, de 1000 em 1000
+async function buscarTodas(consulta) {
+  let tudo = [], de = 0;
+  for (;;) {
+    const { data, error } = await consulta().range(de, de + 999);
+    if (error) throw error;
+    tudo = tudo.concat(data);
+    if (data.length < 1000) return tudo;
+    de += 1000;
+  }
+}
+
+// ===== Login =====
+async function iniciar() {
+  const { data } = await sb.auth.getSession();
+  if (data.session) mostrarPainel(); else $('telaLogin').classList.remove('oculto');
+}
+
+$('formLogin').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('erroLogin').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({
+    email: $('email').value.trim(), password: $('senhaLogin').value,
+  });
+  if (error) { $('erroLogin').textContent = 'E-mail ou senha incorretos.'; return; }
+  $('telaLogin').classList.add('oculto');
+  mostrarPainel();
+});
+
+$('btnSair').addEventListener('click', async () => {
+  await sb.auth.signOut();
+  location.reload();
+});
+
+function mostrarPainel() {
+  $('telaPainel').classList.remove('oculto');
+  $('nSenha').value = senhaSugerida();
+  mostrarLista();
+  carregarEstilosEnvio();
+  limparVencidas();
+}
+
+async function carregarEstilosEnvio() {
+  const { data } = await sb.from('presets').select('id, nome').order('nome');
+  if (!data) return;
+  $('estiloEnvio').innerHTML = '<option value="">Sem edição (fotos já editadas)</option>' +
+    data.map((p) => `<option value="${p.id}">${esc(p.nome)}</option>`).join('');
+}
+
+async function lutEnvio() {
+  const id = $('estiloEnvio').value;
+  if (!id) return null;
+  const { data, error } = await sb.from('presets').select('lut').eq('id', id).single();
+  if (error) throw error;
+  return decodificarLUT(data.lut);
+}
+
+// ===== Lista =====
+function mostrarLista() {
+  galeriaAtual = null;
+  $('vistaGaleria').classList.add('oculto');
+  $('vistaLista').classList.remove('oculto');
+  $('btnVoltar').classList.add('oculto');
+  carregarLista();
+}
+$('btnVoltar').addEventListener('click', mostrarLista);
+
+function situacao(g) {
+  if (g.entrega_em) {
+    if (g.download_ate && new Date() > new Date(g.download_ate)) return '<span class="selo encerrada">Download encerrado</span>';
+    return `<span class="selo finalizada">Entregue · download até ${dataBR(g.download_ate)}</span>`;
+  }
+  if (g.finalizada_em) return '<span class="selo finalizada">Seleção finalizada</span>';
+  if (new Date() > new Date(g.prazo_selecao)) return '<span class="selo encerrada">Prazo encerrado</span>';
+  return `<span class="selo aberta">Aberta até ${dataBR(g.prazo_selecao)}</span>`;
+}
+
+async function contar(gid, soFavoritas) {
+  let q = sb.from('fotos').select('id', { count: 'exact', head: true })
+    .eq('galeria_id', gid).eq('descartada', false);
+  if (soFavoritas) q = q.eq('favorita', true);
+  const { count } = await q;
+  return count || 0;
+}
+
+let listaCache = [];
+let filtroLista = 'todas';
+
+function etapa(g) {
+  if (g.entrega_em) return 'entregues';
+  if (g.finalizada_em) return 'editar';
+  return 'aguardando';
+}
+
+async function carregarLista() {
+  const caixa = $('listaGalerias');
+  const { data, error } = await sb.from('galerias').select('*').order('criada_em', { ascending: false });
+  if (error) { caixa.innerHTML = '<p class="erro">Não foi possível carregar as galerias.</p>'; return; }
+  listaCache = data;
+  $('sTodas').textContent = data.length;
+  $('sAguardando').textContent = data.filter((g) => etapa(g) === 'aguardando').length;
+  $('sEditar').textContent = data.filter((g) => etapa(g) === 'editar').length;
+  $('sEntregues').textContent = data.filter((g) => etapa(g) === 'entregues').length;
+  desenharLista();
+}
+
+function desenharLista() {
+  const caixa = $('listaGalerias');
+  const lista = filtroLista === 'todas' ? listaCache : listaCache.filter((g) => etapa(g) === filtroLista);
+  document.querySelectorAll('#resumo .stat').forEach((b) => b.classList.toggle('ativo', b.dataset.f === filtroLista));
+  if (!listaCache.length) { caixa.innerHTML = '<p class="detalhe">Nenhuma galeria ainda. Clique em “Criar galeria” para começar.</p>'; return; }
+  if (!lista.length) { caixa.innerHTML = '<p class="detalhe">Nenhuma galeria nesta etapa.</p>'; return; }
+  caixa.innerHTML = '';
+  for (const g of lista) {
+    const card = document.createElement('div');
+    card.className = 'cartao-gal';
+    card.tabIndex = 0;
+    card.innerHTML = `
+      <div class="gal-capa">
+        ${g.cliente ? `<span class="gal-cliente">${esc(g.cliente)}</span>` : ''}
+        <div class="gal-titulo">${esc(g.nome)}</div>
+        <div class="gal-data">${g.data_evento ? dataBR(g.data_evento + 'T12:00:00') : 'Sem data'}</div>
+      </div>
+      <div class="gal-rodape">
+        ${situacao(g)}
+        <span class="detalhe contagem">…</span>
+      </div>`;
+    card.addEventListener('click', () => abrirGaleria(g));
+    card.addEventListener('keydown', (e) => { if (e.key === 'Enter') abrirGaleria(g); });
+    caixa.appendChild(card);
+    Promise.all([contar(g.id), contar(g.id, true)]).then(([t, f]) => {
+      card.querySelector('.contagem').textContent =
+        `${t} fotos · ${f} escolhidas${g.limite_fotos ? ' de ' + g.limite_fotos : ''}`;
+    });
+    sb.from('fotos').select('caminho').eq('galeria_id', g.id).eq('descartada', false)
+      .order('ordem').limit(1).then(({ data }) => {
+        if (data && data[0]) {
+          const c = card.querySelector('.gal-capa');
+          c.style.backgroundImage = `url("${miniatura(data[0].caminho)}")`;
+          c.classList.add('com-foto');
+        }
+      });
+  }
+}
+
+document.querySelectorAll('#resumo .stat').forEach((b) => b.addEventListener('click', () => {
+  filtroLista = b.dataset.f;
+  desenharLista();
+}));
+
+$('btnNova').addEventListener('click', () => {
+  const f = $('formNova');
+  f.classList.toggle('oculto');
+  if (!f.classList.contains('oculto')) { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); $('nNome').focus(); }
+});
+$('btnCancelarNova').addEventListener('click', () => $('formNova').classList.add('oculto'));
+
+// ===== Criar galeria =====
+$('formNova').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('erroNova').textContent = '';
+  const senha = $('nSenha').value.trim();
+  if (senha.length < 4) { $('erroNova').textContent = 'Use uma senha com pelo menos 4 caracteres.'; return; }
+  const { data, error } = await sb.rpc('criar_galeria', {
+    p_nome: $('nNome').value.trim(),
+    p_cliente: $('nCliente').value.trim() || null,
+    p_data: $('nData').value || null,
+    p_limite: $('nLimite').value ? parseInt($('nLimite').value, 10) : null,
+    p_senha: senha,
+  });
+  if (error) { $('erroNova').textContent = 'Não foi possível criar: ' + error.message; return; }
+  senhaRecente[data.id] = senha;
+  $('formNova').reset();
+  $('formNova').classList.add('oculto');
+  $('nSenha').value = senhaSugerida();
+  abrirGaleria(data);
+});
+
+// ===== Uma galeria =====
+function abrirGaleria(g) {
+  galeriaAtual = g;
+  $('vistaLista').classList.add('oculto');
+  $('vistaGaleria').classList.remove('oculto');
+  $('btnVoltar').classList.remove('oculto');
+  window.scrollTo(0, 0);
+
+  $('gTitulo').textContent = g.nome;
+  $('gDetalhe').innerHTML = [
+    g.cliente ? esc(g.cliente) : '',
+    g.data_evento ? dataBR(g.data_evento + 'T12:00:00') : '',
+    g.limite_fotos ? `Pacote: ${g.limite_fotos} fotos` : '',
+    situacao(g),
+  ].filter(Boolean).join(' · ');
+
+  const link = linkCliente(g);
+  $('gLink').value = link;
+  $('btnAbrirCliente').href = link;
+
+  const s = senhaRecente[g.id];
+  $('gSenhaAviso').classList.toggle('oculto', !s);
+  if (s) $('gSenhaAviso').innerHTML = `Senha do cliente: <strong>${esc(s)}</strong>. Anote agora, porque por segurança ela não aparece de novo.`;
+
+  $('statusEnvio').textContent = '';
+  $('barraEnvio').style.width = '0';
+  $('gradeDescartadas').classList.add('oculto');
+  $('btnVerDescarte').textContent = 'Ver fotos descartadas';
+  $('statusFinais').textContent = '';
+  $('barraFinais').style.width = '0';
+  carregarSelecao();
+  carregarEntrega();
+}
+
+$('btnCopiarLink').addEventListener('click', () => copiar($('gLink').value, 'Link copiado!'));
+$('btnWhats').addEventListener('click', () => {
+  const g = galeriaAtual;
+  const s = senhaRecente[g.id];
+  let msg = `Olá${g.cliente ? ', ' + g.cliente.split(' ')[0] : ''}! Suas fotos de "${g.nome}" estão prontas para seleção 📸\n\n` +
+    `Acesse: ${linkCliente(g)}\n`;
+  msg += s ? `Senha: ${s}\n` : `Senha: (a senha que te passei)\n`;
+  if (g.limite_fotos) msg += `\nSeu pacote inclui ${g.limite_fotos} fotos. Toque no coração para escolher suas favoritas.`;
+  else msg += `\nToque no coração para escolher suas favoritas.`;
+  msg += `\nVocê tem até ${dataBR(g.prazo_selecao)} para finalizar a seleção.\n\nPS Photoart`;
+  copiar(msg, 'Mensagem copiada! É só colar no WhatsApp.');
+});
+
+// ===== Seleção do cliente =====
+$('btnAtualizar').addEventListener('click', async () => {
+  const { data } = await sb.from('galerias').select('*').eq('id', galeriaAtual.id).single();
+  if (data) abrirGaleria(data);
+});
+
+async function carregarSelecao() {
+  const gid = galeriaAtual.id;
+  let fotos;
+  try {
+    fotos = await buscarTodas(() =>
+      sb.from('fotos').select('nome_arquivo, favorita, comentario, ordem')
+        .eq('galeria_id', gid).eq('descartada', false).order('ordem', { ascending: true }));
+  } catch (e) { $('gResumo').textContent = 'Não foi possível carregar as fotos.'; return; }
+  carregarDescartadas();
+
+  galeriaAtual._total = fotos.length;
+  const favs = fotos.filter((f) => f.favorita);
+  const lim = galeriaAtual.limite_fotos;
+  $('gResumo').textContent = `${fotos.length} fotos na galeria · ${favs.length} escolhidas` +
+    (lim ? ` de ${lim}` : '') + (lim && favs.length > lim ? ` (${favs.length - lim} extras)` : '');
+  $('gNomes').value = favs.map((f) => f.nome_arquivo).join(', ');
+
+  const comentados = fotos.filter((f) => f.comentario);
+  $('gComentarios').innerHTML = comentados.length
+    ? '<label>Comentários do cliente</label>' + comentados.map((f) =>
+        `<div class="detalhe">• <strong>${esc(f.nome_arquivo)}</strong>: ${esc(f.comentario)}</div>`).join('')
+    : '';
+}
+
+$('btnCopiarNomes').addEventListener('click', () => copiar($('gNomes').value, 'Nomes copiados!'));
+$('btnBaixarLista').addEventListener('click', () => {
+  const nomes = $('gNomes').value.split(', ').filter(Boolean).join('\n');
+  const blob = new Blob([nomes], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `selecao-${galeriaAtual.nome.replace(/[^\w-]+/g, '_')}.txt`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+// ===== Envio de fotos =====
+const area = $('areaEnvio');
+area.addEventListener('click', () => $('arquivos').click());
+area.addEventListener('dragover', (e) => { e.preventDefault(); area.classList.add('arrastando'); });
+area.addEventListener('dragleave', () => area.classList.remove('arrastando'));
+area.addEventListener('drop', (e) => {
+  e.preventDefault(); area.classList.remove('arrastando');
+  enviar([...e.dataTransfer.files]);
+});
+$('arquivos').addEventListener('change', (e) => { enviar([...e.target.files]); e.target.value = ''; });
+
+// Marca d'água com o logo retangular da PS Photoart (img/marca-dagua.png)
+let imagemMarca = null;
+function carregarMarca() {
+  if (imagemMarca) return Promise.resolve(imagemMarca);
+  return new Promise((ok) => {
+    const img = new Image();
+    img.onload = () => { imagemMarca = img; ok(img); };
+    img.onerror = () => ok(null);
+    img.src = 'img/marca-dagua.png';
+  });
+}
+
+function marcaDagua(ctx, w, h) {
+  if (!imagemMarca) { marcaDaguaTexto(ctx, w, h); return; }
+  const prop = imagemMarca.width / imagemMarca.height;
+  ctx.save();
+  // logo grande no centro
+  let lw = Math.min(w * 0.42, h * 0.62 * prop);
+  ctx.globalAlpha = 0.5;
+  ctx.drawImage(imagemMarca, (w - lw) / 2, (h - lw / prop) / 2, lw, lw / prop);
+  // logo pequeno no canto
+  lw = Math.min(w * 0.14, 220);
+  const margem = Math.max(8, w * 0.015);
+  ctx.globalAlpha = 0.75;
+  ctx.drawImage(imagemMarca, w - lw - margem, h - lw / prop - margem, lw, lw / prop);
+  ctx.restore();
+}
+
+function marcaDaguaTexto(ctx, w, h) {
+  const tam = Math.max(14, Math.round(w / 22));
+  ctx.save();
+  ctx.font = `600 ${tam}px Georgia, serif`;
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.translate(w / 2, h / 2);
+  ctx.rotate(-Math.PI / 7);
+  const passoX = tam * 9, passoY = tam * 4;
+  const alcance = Math.hypot(w, h);
+  for (let y = -alcance; y < alcance; y += passoY) {
+    for (let x = -alcance; x < alcance; x += passoX) {
+      ctx.fillText('PS Photoart', x + ((y / passoY) % 2 ? passoX / 2 : 0), y);
+    }
+  }
+  ctx.restore();
+}
+
+function reduzir(bitmap, ladoMaior, comMarca, qualidade, lut) {
+  const fator = Math.min(1, ladoMaior / Math.max(bitmap.width, bitmap.height));
+  const w = Math.round(bitmap.width * fator), h = Math.round(bitmap.height * fator);
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d', { willReadFrequently: !!lut });
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bitmap, 0, 0, w, h);
+  if (lut) ctx.putImageData(aplicarLUT(ctx.getImageData(0, 0, w, h), lut), 0, 0);
+  if (comMarca) marcaDagua(ctx, w, h);
+  return new Promise((ok) => canvas.toBlob(ok, 'image/jpeg', qualidade));
+}
+
+async function enviarUma(file, gid, ordem, lut) {
+  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const analise = $('separarAuto').checked ? analisarFoto(bitmap) : {};
+  const grande = await reduzir(bitmap, 1800, true, 0.82, lut);
+  const mini = await reduzir(bitmap, 500, true, 0.75, lut);
+  bitmap.close();
+
+  const id = crypto.randomUUID();
+  const caminho = `${gid}/${id}.jpg`;
+  const op = { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false };
+  let r = await sb.storage.from('previas').upload(caminho, grande, op);
+  if (r.error) throw r.error;
+  r = await sb.storage.from('previas').upload(`${gid}/${id}_t.jpg`, mini, op);
+  if (r.error) throw r.error;
+
+  const { error } = await sb.from('fotos').insert({
+    galeria_id: gid, caminho: `${gid}/${id}.jpg`, nome_arquivo: file.name, ordem, ...analise,
+  });
+  if (error) throw error;
+}
+
+let enviando = false;
+async function enviar(arquivos) {
+  if (enviando) { avisar('Espere o envio atual terminar.'); return; }
+  const gid = galeriaAtual.id;
+  arquivos = arquivos.filter((f) => /^image\/(jpeg|png|webp)$/.test(f.type));
+  if (!arquivos.length) { avisar('Escolha fotos em JPG, PNG ou WEBP.'); return; }
+
+  // pula arquivos que já estão na galeria
+  const existentes = await buscarTodas(() =>
+    sb.from('fotos').select('nome_arquivo').eq('galeria_id', gid));
+  const jaTem = new Set(existentes.map((f) => f.nome_arquivo));
+  const novos = arquivos.filter((f) => !jaTem.has(f.name))
+    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { numeric: true }));
+  const pulados = arquivos.length - novos.length;
+  if (!novos.length) { avisar('Essas fotos já estão na galeria.'); return; }
+
+  enviando = true;
+  await carregarMarca();
+  if ($('separarAuto').checked && !detectorRostos && !detectorFalhou) {
+    $('statusEnvio').textContent = 'Preparando o detector de olhos fechados…';
+    await carregarDetector();
+    if (detectorFalhou) avisar('O detector de olhos não carregou. As outras verificações continuam.');
+  }
+  let lut = null;
+  try { lut = await lutEnvio(); }
+  catch (e) { enviando = false; avisar('Não deu para carregar o estilo escolhido.'); return; }
+  const inicio = existentes.length;
+  let feitos = 0, falhas = [];
+  const status = () => {
+    $('statusEnvio').textContent = `Enviando ${feitos} de ${novos.length}…` +
+      (falhas.length ? ` (${falhas.length} com erro)` : '') +
+      ' Não feche esta página.';
+    $('barraEnvio').style.width = (100 * feitos / novos.length) + '%';
+  };
+  status();
+
+  let proximo = 0;
+  async function trabalhador() {
+    while (proximo < novos.length) {
+      const i = proximo++;
+      try { await enviarUma(novos[i], gid, inicio + i, lut); }
+      catch (e) { console.error(novos[i].name, e); falhas.push(novos[i].name); }
+      feitos++; status();
+    }
+  }
+  await Promise.all([trabalhador(), trabalhador(), trabalhador(), trabalhador()]);
+
+  let resumoSeparacao = '';
+  if ($('separarAuto').checked) {
+    $('statusEnvio').textContent = 'Separando as fotos…';
+    try {
+      const n = await aplicarSeparacao(gid);
+      resumoSeparacao = n ? ` ${n} foram para o descarte.` : ' Nenhuma foi descartada.';
+    } catch (e) {
+      console.error(e);
+      resumoSeparacao = ' Não deu para fazer a separação automática agora.';
+    }
+  }
+  enviando = false;
+
+  $('statusEnvio').textContent = `Pronto! ${novos.length - falhas.length} fotos enviadas.` + resumoSeparacao +
+    (pulados ? ` ${pulados} já estavam na galeria.` : '') +
+    (falhas.length ? ` Falharam: ${falhas.slice(0, 10).join(', ')}${falhas.length > 10 ? '…' : ''}. Envie de novo só essas.` : '');
+  carregarSelecao();
+}
+
+// ===== Separação automática =====
+async function aplicarSeparacao(gid) {
+  const fotos = await buscarTodas(() =>
+    sb.from('fotos').select('id, ordem, nitidez, dhash, olhos_fechados, descartada, motivo, manual')
+      .eq('galeria_id', gid).order('ordem', { ascending: true }));
+  const mudancas = decidirDescartes(fotos);
+
+  // agrupa por (descartada, motivo) para atualizar em lotes
+  const grupos = new Map();
+  for (const m of mudancas) {
+    const chave = m.descartada + '|' + (m.motivo || '');
+    if (!grupos.has(chave)) grupos.set(chave, { descartada: m.descartada, motivo: m.motivo, ids: [] });
+    grupos.get(chave).ids.push(m.id);
+  }
+  for (const g of grupos.values()) {
+    for (let i = 0; i < g.ids.length; i += 150) {
+      const { error } = await sb.from('fotos').update({ descartada: g.descartada, motivo: g.motivo })
+        .in('id', g.ids.slice(i, i + 150));
+      if (error) throw error;
+    }
+  }
+  return mudancas.filter((m) => m.descartada).length;
+}
+
+async function carregarDescartadas() {
+  const gid = galeriaAtual.id;
+  const caixa = $('gradeDescartadas');
+  let fotos;
+  try {
+    fotos = await buscarTodas(() =>
+      sb.from('fotos').select('id, caminho, nome_arquivo, motivo')
+        .eq('galeria_id', gid).eq('descartada', true).order('ordem', { ascending: true }));
+  } catch (e) { $('resumoDescarte').textContent = 'Não foi possível carregar o descarte.'; return; }
+
+  const por = (m) => fotos.filter((f) => f.motivo === m).length;
+  $('resumoDescarte').textContent = fotos.length
+    ? `${fotos.length} no descarte: ${por('tremida')} tremidas ou desfocadas, ${por('olhos fechados')} com olhos fechados, ${por('repetida')} repetidas. O cliente não vê estas fotos.`
+    : 'Nenhuma foto no descarte.';
+  $('btnVerDescarte').classList.toggle('oculto', !fotos.length);
+
+  caixa.innerHTML = '';
+  for (const f of fotos) {
+    const div = document.createElement('div');
+    div.className = 'foto descartada';
+    div.innerHTML = `
+      <img loading="lazy" src="${miniatura(f.caminho)}" alt="" title="${esc(f.nome_arquivo)}">
+      <span class="motivo">${esc(f.motivo)}</span>
+      <button class="recuperar">Recuperar</button>`;
+    div.querySelector('img').addEventListener('click', () => window.open(ampliada(f.caminho), '_blank'));
+    div.querySelector('.recuperar').addEventListener('click', async () => {
+      const { error } = await sb.from('fotos')
+        .update({ descartada: false, motivo: null, manual: true }).eq('id', f.id);
+      if (error) { avisar('Não foi possível recuperar.'); return; }
+      avisar('Foto recuperada. O cliente já pode ver.');
+      carregarDescartadas(); carregarSelecao();
+    });
+    caixa.appendChild(div);
+  }
+}
+
+$('btnVerDescarte').addEventListener('click', () => {
+  const g = $('gradeDescartadas');
+  g.classList.toggle('oculto');
+  $('btnVerDescarte').textContent = g.classList.contains('oculto') ? 'Ver fotos descartadas' : 'Esconder fotos descartadas';
+});
+
+$('btnReanalisar').addEventListener('click', async () => {
+  $('btnReanalisar').disabled = true;
+  try {
+    const n = await aplicarSeparacao(galeriaAtual.id);
+    avisar(`Separação refeita. ${n} fotos no descarte.`);
+  } catch (e) { avisar('Não foi possível refazer a separação.'); }
+  $('btnReanalisar').disabled = false;
+  carregarDescartadas(); carregarSelecao();
+});
+
+// ===== Excluir =====
+$('btnExcluir').addEventListener('click', async () => {
+  const g = galeriaAtual;
+  if (!confirm(`Excluir "${g.nome}" e todas as fotos dela? Isso não pode ser desfeito.`)) return;
+  try {
+    const fotos = await buscarTodas(() => sb.from('fotos').select('id, caminho, final_caminho').eq('galeria_id', g.id).order('id'));
+    const caminhos = fotos.flatMap((f) => [f.caminho, f.caminho.replace(/\.jpg$/, '_t.jpg')]);
+    for (let i = 0; i < caminhos.length; i += 100) {
+      const { error } = await sb.storage.from('previas').remove(caminhos.slice(i, i + 100));
+      if (error) throw error;
+    }
+    await removerFinais(fotos.filter((f) => f.final_caminho).map((f) => f.final_caminho));
+    const { error } = await sb.from('galerias').delete().eq('id', g.id);
+    if (error) throw error;
+    avisar('Galeria excluída.');
+    mostrarLista();
+  } catch (e) {
+    avisar('Não foi possível excluir: ' + (e.message || e));
+  }
+});
+
+iniciar();

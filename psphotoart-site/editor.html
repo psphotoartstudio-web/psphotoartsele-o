@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Editor de Estilo · PS Photoart</title>
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="img/icone.png">
+  <meta name="theme-color" content="#116ab0">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="marca"><img src="img/logo.png" alt="PS Photoart"> estilos</div>
+    <a class="botao" href="admin.html">← Galerias</a>
+  </header>
+
+  <div class="painel">
+    <p id="avisoNavegador" class="erro oculto">Para salvar as fotos editadas direto numa pasta, use o Google Chrome ou o Edge no computador.</p>
+
+    <!-- 1. Criar estilo -->
+    <h2>1. Ensinar um estilo</h2>
+    <div class="cartao">
+      <p class="detalhe">Escolha as fotos originais (sem edição) e as mesmas fotos já editadas por você. O site junta os pares pelo nome do arquivo. Use de 20 a 30 pares do mesmo tipo de evento, sem corte na edição.</p>
+      <div class="campos">
+        <div><label for="pNome">Nome do estilo *</label><input id="pNome" placeholder="Ex.: Casamento"></div>
+        <div><label for="pAntes">Fotos ANTES (originais)</label><input id="pAntes" type="file" accept="image/jpeg" multiple></div>
+        <div><label for="pDepois">Fotos DEPOIS (editadas)</label><input id="pDepois" type="file" accept="image/jpeg" multiple></div>
+      </div>
+      <div id="pPares" class="detalhe" style="margin-top:10px"></div>
+      <div class="acoes"><button id="btnAprender" class="principal">Aprender estilo</button></div>
+      <div id="pStatus" class="detalhe" style="margin-top:10px"></div>
+      <div class="progresso"><div id="pBarra"></div></div>
+    </div>
+
+    <!-- 2. Estilos salvos -->
+    <h2>2. Seus estilos</h2>
+    <div id="listaPresets"><p class="detalhe">Carregando…</p></div>
+
+    <!-- Comparação -->
+    <div id="comparacao" class="cartao oculto">
+      <strong id="cTitulo"></strong>
+      <p class="detalhe">Escolha uma foto original para ver como ficaria. Arraste a barra para comparar.</p>
+      <div class="acoes"><input id="cFoto" type="file" accept="image/jpeg"></div>
+      <div id="cPalco" class="comparar oculto">
+        <canvas id="cDepois"></canvas>
+        <div id="cAntesCaixa" class="comparar-antes"><canvas id="cAntes"></canvas></div>
+        <input id="cDivisor" type="range" min="0" max="100" value="50">
+        <span class="rotulo esq">Antes</span><span class="rotulo dir">Depois</span>
+      </div>
+    </div>
+
+    <!-- 3. Editar em lote -->
+    <h2>3. Editar fotos em lote</h2>
+    <div class="cartao">
+      <p class="detalhe">Escolha a pasta com as fotos. O site cria dentro dela uma pasta <strong>Editadas</strong> com as fotos em alta, mantendo os dados da câmera. Os originais não são alterados.</p>
+      <div class="campos">
+        <div><label for="eEstilo">Estilo</label><select id="eEstilo"></select></div>
+        <div><label for="eIntensidade">Intensidade: <span id="eIntValor">100%</span></label><input id="eIntensidade" type="range" min="0" max="150" value="100"></div>
+      </div>
+      <label for="eLista">Editar só estas fotos (opcional: cole os nomes que o cliente escolheu)</label>
+      <textarea id="eLista" class="lista-nomes" placeholder="IMG_0001.jpg, IMG_0002.jpg…"></textarea>
+      <div class="acoes"><button id="btnPasta" class="principal">Escolher pasta e editar</button></div>
+      <div id="eStatus" class="detalhe" style="margin-top:10px"></div>
+      <div class="progresso"><div id="eBarra"></div></div>
+    </div>
+  </div>
+
+  <div id="aviso" class="aviso oculto"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="config.js"></script>
+  <script src="lut.js"></script>
+  <script src="editor.js"></script>
+</body>
+</html>
