@@ -66,6 +66,7 @@ function mostrarPainel() {
   $('nSenha').value = senhaSugerida();
   mostrarLista();
   carregarEstilosEnvio();
+  limparVencidas();
 }
 
 async function carregarEstilosEnvio() {
@@ -94,6 +95,10 @@ function mostrarLista() {
 $('btnVoltar').addEventListener('click', mostrarLista);
 
 function situacao(g) {
+  if (g.entrega_em) {
+    if (g.download_ate && new Date() > new Date(g.download_ate)) return '<span class="selo encerrada">Download encerrado</span>';
+    return `<span class="selo finalizada">Entregue · download até ${dataBR(g.download_ate)}</span>`;
+  }
   if (g.finalizada_em) return '<span class="selo finalizada">Seleção finalizada</span>';
   if (new Date() > new Date(g.prazo_selecao)) return '<span class="selo encerrada">Prazo encerrado</span>';
   return `<span class="selo aberta">Aberta até ${dataBR(g.prazo_selecao)}</span>`;
@@ -180,7 +185,10 @@ function abrirGaleria(g) {
   $('barraEnvio').style.width = '0';
   $('gradeDescartadas').classList.add('oculto');
   $('btnVerDescarte').textContent = 'Ver fotos descartadas';
+  $('statusFinais').textContent = '';
+  $('barraFinais').style.width = '0';
   carregarSelecao();
+  carregarEntrega();
 }
 
 $('btnCopiarLink').addEventListener('click', () => copiar($('gLink').value, 'Link copiado!'));
@@ -476,12 +484,13 @@ $('btnExcluir').addEventListener('click', async () => {
   const g = galeriaAtual;
   if (!confirm(`Excluir "${g.nome}" e todas as fotos dela? Isso não pode ser desfeito.`)) return;
   try {
-    const fotos = await buscarTodas(() => sb.from('fotos').select('caminho').eq('galeria_id', g.id));
+    const fotos = await buscarTodas(() => sb.from('fotos').select('id, caminho, final_caminho').eq('galeria_id', g.id).order('id'));
     const caminhos = fotos.flatMap((f) => [f.caminho, f.caminho.replace(/\.jpg$/, '_t.jpg')]);
     for (let i = 0; i < caminhos.length; i += 100) {
       const { error } = await sb.storage.from('previas').remove(caminhos.slice(i, i + 100));
       if (error) throw error;
     }
+    await removerFinais(fotos.filter((f) => f.final_caminho).map((f) => f.final_caminho));
     const { error } = await sb.from('galerias').delete().eq('id', g.id);
     if (error) throw error;
     avisar('Galeria excluída.');

@@ -52,6 +52,23 @@
     <div id="grade" class="grade"></div>
   </div>
 
+  <!-- Entrega final -->
+  <div id="telaEntrega" class="oculto">
+    <header class="topo">
+      <div class="marca"><img src="img/logo.png" alt="PS Photoart"></div>
+      <button id="btnBaixarTodas" class="principal">Baixar todas</button>
+    </header>
+    <div class="info-galeria">
+      <h1 id="entTitulo"></h1>
+      <p id="entDetalhe"></p>
+    </div>
+    <div id="entProgresso" class="barra oculto">
+      <div class="progresso" style="flex:1;margin:0"><div id="entBarra"></div></div>
+      <span id="entTexto" class="detalhe"></span>
+    </div>
+    <div id="gradeEntrega" class="grade"></div>
+  </div>
+
   <!-- Tela cheia -->
   <div id="visualizador" class="visualizador oculto">
     <button class="fechar" id="btnFechar">✕ Fechar</button>
@@ -72,6 +89,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="config.js"></script>
+  <script src="zip.js"></script>
   <script src="cliente.js"></script>
 </body>
 </html>

@@ -23,6 +23,8 @@ function mensagemErro(err) {
   const m = (err && err.message) || '';
   if (m.includes('incorretos')) return 'Código ou senha incorretos.';
   if (m.includes('finalizada')) return 'Esta seleção já foi finalizada.';
+  if (m.includes('download')) return 'O prazo para baixar as fotos terminou. Fale com o fotógrafo.';
+  if (m.includes('Entrega')) return 'As fotos finais ainda não foram liberadas.';
   if (m.includes('Prazo')) return 'O prazo de seleção terminou. Fale com o fotógrafo.';
   return 'Algo deu errado. Tente de novo em instantes.';
 }
@@ -50,6 +52,7 @@ async function entrar() {
   fotos = data.fotos || [];
   somenteLeitura = !!data.finalizada_em || new Date() > new Date(data.prazo_selecao);
   $('telaSenha').classList.add('oculto');
+  if (data.entrega_em) { await mostrarEntrega(); return; }
   $('telaGaleria').classList.remove('oculto');
   montarCabecalho();
   desenharGrade();
@@ -234,4 +237,87 @@ $('btnFinalizar').addEventListener('click', async () => {
   somenteLeitura = true;
   montarCabecalho();
   avisar('Seleção enviada para o fotógrafo. Obrigado!');
+});
+
+
+// ===== Entrega final: baixar as fotos editadas =====
+let entrega = null;
+const urlFinal = (f) => URL_FINAIS + f.caminho;
+const urlDownload = (f) => urlFinal(f) + '?download=' + encodeURIComponent(f.nome || 'foto.jpg');
+
+async function mostrarEntrega() {
+  $('telaEntrega').classList.remove('oculto');
+  $('entTitulo').textContent = galeria.nome;
+  const { data, error } = await sb.rpc('abrir_entrega', { p_codigo: codigo, p_senha: senha });
+  if (error) {
+    $('entDetalhe').textContent = mensagemErro(error);
+    $('btnBaixarTodas').classList.add('oculto');
+    return;
+  }
+  entrega = data;
+  const n = data.finais.length;
+  $('entTitulo').textContent = 'Suas fotos estão prontas';
+  $('entDetalhe').textContent = [galeria.nome, galeria.cliente, `${n} fotos`,
+    data.download_ate ? 'Baixe até ' + dataBR(data.download_ate) : ''].filter(Boolean).join(' · ');
+  if (!n) { $('btnBaixarTodas').classList.add('oculto'); $('gradeEntrega').innerHTML = '<p class="detalhe">Nenhuma foto disponível ainda.</p>'; return; }
+
+  const frag = document.createDocumentFragment();
+  data.finais.forEach((f) => {
+    const div = document.createElement('div');
+    div.className = 'foto';
+    div.innerHTML = `<img loading="lazy" src="${URL_FINAIS + f.caminho.replace(/\.jpg$/, '_t.jpg')}" alt="">
+      <a class="baixar" href="${urlDownload(f)}" title="Baixar esta foto">Baixar</a>`;
+    div.querySelector('img').addEventListener('click', () => window.open(urlFinal(f), '_blank', 'noopener'));
+    div.querySelector('.baixar').addEventListener('click', (e) => e.stopPropagation());
+    frag.appendChild(div);
+  });
+  $('gradeEntrega').appendChild(frag);
+}
+
+function progressoEntrega(feitos, total) {
+  $('entProgresso').classList.remove('oculto');
+  $('entBarra').style.width = (100 * feitos / total) + '%';
+  $('entTexto').textContent = `${feitos} de ${total}`;
+}
+
+$('btnBaixarTodas').addEventListener('click', async () => {
+  if (!entrega || !entrega.finais.length) return;
+  const itens = entrega.finais.map((f) => ({ nome: f.nome || 'foto.jpg', url: urlFinal(f) }));
+  const total = entrega.finais.reduce((s, f) => s + (f.tamanho || 0), 0);
+  const nomeZip = (galeria.nome || 'fotos').replace(/[\\/:*?"<>|]+/g, '_') + '.zip';
+  const botao = $('btnBaixarTodas');
+
+  if (window.showSaveFilePicker && total < 3.9e9 && itens.length < 60000) {
+    let arquivo;
+    try {
+      arquivo = await window.showSaveFilePicker({
+        suggestedName: nomeZip, types: [{ description: 'Arquivo ZIP', accept: { 'application/zip': ['.zip'] } }],
+      });
+    } catch (e) { return; } // cancelou
+    botao.disabled = true;
+    const w = await arquivo.createWritable();
+    try {
+      await gerarZip(itens, (b) => w.write(b), progressoEntrega);
+      await w.close();
+      avisar('Pronto! O arquivo ZIP foi salvo.');
+    } catch (e) {
+      console.error(e);
+      try { await w.abort(); } catch (_) {}
+      avisar('Não foi possível baixar tudo. Tente de novo ou baixe uma por uma.');
+    }
+    botao.disabled = false;
+    return;
+  }
+
+  // Celular ou arquivo muito grande: baixa uma por uma
+  if (!confirm(`Seu navegador vai baixar ${itens.length} fotos, uma de cada vez. Se ele pedir permissão para vários downloads, toque em Permitir. Continuar?`)) return;
+  botao.disabled = true;
+  for (let i = 0; i < entrega.finais.length; i++) {
+    const a = document.createElement('a');
+    a.href = urlDownload(entrega.finais[i]);
+    document.body.appendChild(a); a.click(); a.remove();
+    progressoEntrega(i + 1, itens.length);
+    await new Promise((ok) => setTimeout(ok, 900));
+  }
+  botao.disabled = false;
 });

@@ -229,3 +229,11 @@ input[type=file] { padding: 8px; }
 .painel h2 { color: var(--destaque); }
 .rodape-marca { text-align: center; color: var(--cinza-marca); font-size: 12px; padding: 30px 0 40px; }
 @media (max-width: 600px) { .marca img { height: 30px; } .logo-grande { height: 52px; } }
+
+/* ===== Entrega final ===== */
+.foto .baixar {
+  position: absolute; right: 6px; bottom: 6px; font-size: 12px; font-weight: 600;
+  background: var(--destaque); color: #fff; padding: 6px 12px; border-radius: 16px; text-decoration: none;
+}
+.foto .baixar:hover { background: var(--destaque-escuro); }
+#gradeEntrega .foto { cursor: zoom-in; }

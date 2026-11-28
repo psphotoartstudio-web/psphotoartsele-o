@@ -111,6 +111,31 @@
       </div>
 
       <div class="cartao">
+        <strong>Entrega final</strong>
+        <p class="detalhe">Depois de editar as fotos escolhidas (pasta <strong>Editadas</strong>), arraste aqui. O site junta pelo nome do arquivo. O cliente baixa por 3 meses depois da entrega.</p>
+        <label for="tamanhoFinal">Tamanho dos arquivos</label>
+        <select id="tamanhoFinal">
+          <option value="grande">Grande: 3600 px no lado maior (recomendado)</option>
+          <option value="media">Médio: 2400 px, ocupa menos espaço</option>
+          <option value="original">Original, sem reduzir (ocupa muito espaço)</option>
+        </select>
+        <div id="areaFinais" class="area-envio" style="margin-top:12px">
+          Arraste as fotos editadas aqui ou clique para escolher
+          <input id="arquivosFinais" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+        </div>
+        <div id="statusFinais" class="detalhe" style="margin-top:10px"></div>
+        <div class="progresso"><div id="barraFinais"></div></div>
+        <p id="entResumo" class="detalhe" style="margin-top:12px"></p>
+        <p id="entFaltando" class="detalhe"></p>
+        <div class="acoes">
+          <button id="btnLiberar" class="principal">Liberar entrega ao cliente</button>
+          <button id="btnMsgEntrega" class="oculto">Copiar mensagem de entrega</button>
+          <button id="btnProrrogar" class="oculto">Prorrogar 30 dias</button>
+          <button id="btnApagarFinais" class="perigo oculto">Apagar arquivos finais</button>
+        </div>
+      </div>
+
+      <div class="cartao">
         <button id="btnExcluir" class="perigo">Excluir galeria e todas as fotos</button>
       </div>
     </div>
@@ -122,6 +147,7 @@
   <script src="config.js"></script>
   <script src="separacao.js"></script>
   <script src="lut.js"></script>
+  <script src="entrega.js"></script>
   <script src="admin.js"></script>
 </body>
 </html>
