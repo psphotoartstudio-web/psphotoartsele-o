@@ -124,7 +124,7 @@ function etapa(g) {
 async function carregarLista() {
   const caixa = $('listaGalerias');
   const { data, error } = await sb.from('galerias').select('*').order('criada_em', { ascending: false });
-  if (error) { caixa.innerHTML = '<p class="erro">Não foi possível carregar as galerias.</p>'; return; }
+  if (error) { caixa.innerHTML = '<p class="erro">Não foi possível carregar as galerias.</p><p class="detalhe">Detalhe do erro: ' + esc(error.message || error.code || 'sem detalhe') + '</p><button id="btnTentar">Tentar de novo</button>'; $('btnTentar').addEventListener('click', carregarLista); return; }
   listaCache = data;
   $('sTodas').textContent = data.length;
   $('sAguardando').textContent = data.filter((g) => etapa(g) === 'aguardando').length;
@@ -148,7 +148,7 @@ function desenharLista() {
       <div class="gal-capa">
         ${g.cliente ? `<span class="gal-cliente">${esc(g.cliente)}</span>` : ''}
         <div class="gal-titulo">${esc(g.nome)}</div>
-        <div class="gal-data">${g.data_evento ? dataBR(g.data_evento + 'T12:00:00') : 'Sem data'}</div>
+        <div class="gal-data">${g.data_evento ? dataBR(g.data_evento + 'T12:00:00') : 'Criada em ' + dataBR(g.criada_em)}</div>
       </div>
       <div class="gal-rodape">
         ${situacao(g)}
