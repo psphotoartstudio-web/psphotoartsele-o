@@ -74,7 +74,8 @@ function montarCabecalho() {
   if (galeria.finalizada_em) partes.push('Seleção finalizada em ' + dataBR(galeria.finalizada_em));
   else if (somenteLeitura) partes.push('Prazo de seleção encerrado');
   else partes.push('Escolha até ' + dataBR(galeria.prazo_selecao));
-  $('detalheGaleria').textContent = partes.join(' · ');
+  $('detalheGaleria').innerHTML = partes.map((t) => `<span class="chip">${esc(t)}</span>`).join('');
+  if (fotos.length) $('capa').style.backgroundImage = `url("${ampliada(fotos[0].caminho)}")`;
 
   if (somenteLeitura) {
     $('btnFinalizar').classList.add('oculto');
@@ -90,6 +91,9 @@ function atualizarContador() {
   const el = $('contador');
   el.textContent = lim ? `Você escolheu ${n} de ${lim} fotos` : `Você escolheu ${n} fotos`;
   el.classList.toggle('passou', !!lim && n > lim);
+  $('trilhaSel').classList.toggle('oculto', !lim);
+  $('trilhaSel').classList.toggle('passou', !!lim && n > lim);
+  if (lim) $('barraSel').style.width = Math.min(100, 100 * n / lim) + '%';
 }
 
 // ----- Grade -----
@@ -101,11 +105,12 @@ function desenharGrade() {
   const lista = visiveis();
   const grade = $('grade');
   grade.innerHTML = '';
+  _mosaicos.delete(grade);
   if (!lista.length) {
     grade.innerHTML = `<p class="detalhe">${filtro === 'favoritas' ? 'Você ainda não favoritou nenhuma foto.' : 'Ainda não há fotos nesta galeria.'}</p>`;
     return;
   }
-  const frag = document.createDocumentFragment();
+  const nos = [];
   lista.forEach((f) => {
     const div = document.createElement('div');
     div.className = 'foto' + (f.favorita ? ' favorita' : '');
@@ -116,9 +121,9 @@ function desenharGrade() {
       <button class="coracao" title="Favoritar">${f.favorita ? '♥' : '♡'}</button>`;
     div.querySelector('img').addEventListener('click', () => abrir(fotos.indexOf(f)));
     div.querySelector('.coracao').addEventListener('click', (e) => { e.stopPropagation(); alternar(f); });
-    frag.appendChild(div);
+    nos.push(div);
   });
-  grade.appendChild(frag);
+  montarMosaico(grade, nos);
 }
 
 function atualizarCartao(f) {
@@ -261,7 +266,7 @@ async function mostrarEntrega() {
     data.download_ate ? 'Baixe até ' + dataBR(data.download_ate) : ''].filter(Boolean).join(' · ');
   if (!n) { $('btnBaixarTodas').classList.add('oculto'); $('gradeEntrega').innerHTML = '<p class="detalhe">Nenhuma foto disponível ainda.</p>'; return; }
 
-  const frag = document.createDocumentFragment();
+  const nos = [];
   data.finais.forEach((f) => {
     const div = document.createElement('div');
     div.className = 'foto';
@@ -269,9 +274,9 @@ async function mostrarEntrega() {
       <a class="baixar" href="${urlDownload(f)}" title="Baixar esta foto">Baixar</a>`;
     div.querySelector('img').addEventListener('click', () => window.open(urlFinal(f), '_blank', 'noopener'));
     div.querySelector('.baixar').addEventListener('click', (e) => e.stopPropagation());
-    frag.appendChild(div);
+    nos.push(div);
   });
-  $('gradeEntrega').appendChild(frag);
+  montarMosaico($('gradeEntrega'), nos);
 }
 
 function progressoEntrega(feitos, total) {

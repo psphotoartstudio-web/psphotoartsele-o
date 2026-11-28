@@ -11,7 +11,7 @@
   <meta name="theme-color" content="#116ab0">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="admin">
 
   <!-- Login -->
   <div id="telaLogin" class="caixa oculto">
@@ -41,8 +41,23 @@
 
     <!-- Lista de galerias -->
     <div id="vistaLista" class="painel">
-      <h2>Nova galeria</h2>
-      <form id="formNova" class="cartao">
+      <div class="saudacao">
+        <div>
+          <h1>Olá, Paulo!</h1>
+          <p class="detalhe">Veja o que cada galeria está esperando.</p>
+        </div>
+        <button id="btnNova" class="principal grande">+ Criar galeria</button>
+      </div>
+
+      <div class="resumo" id="resumo">
+        <button class="stat ativo" data-f="todas"><span>Galerias</span><strong id="sTodas">–</strong></button>
+        <button class="stat" data-f="aguardando"><span>Aguardando o cliente</span><strong id="sAguardando">–</strong></button>
+        <button class="stat" data-f="editar"><span>Para editar e entregar</span><strong id="sEditar">–</strong></button>
+        <button class="stat" data-f="entregues"><span>Entregues</span><strong id="sEntregues">–</strong></button>
+      </div>
+
+      <form id="formNova" class="cartao oculto">
+        <strong>Nova galeria</strong>
         <div class="campos">
           <div><label for="nNome">Nome do evento *</label><input id="nNome" required placeholder="Ex.: Casamento Ana e João"></div>
           <div><label for="nCliente">Cliente</label><input id="nCliente" placeholder="Ex.: Ana Souza"></div>
@@ -50,12 +65,12 @@
           <div><label for="nLimite">Fotos no pacote</label><input id="nLimite" type="number" min="1" placeholder="Ex.: 50"></div>
           <div><label for="nSenha">Senha do cliente *</label><input id="nSenha" required></div>
         </div>
-        <div class="acoes"><button class="principal" type="submit">Criar galeria</button></div>
+        <div class="acoes"><button class="principal" type="submit">Criar galeria</button><button type="button" id="btnCancelarNova">Cancelar</button></div>
         <div id="erroNova" class="erro"></div>
       </form>
 
-      <h2>Suas galerias</h2>
-      <div id="listaGalerias"><p class="detalhe">Carregando…</p></div>
+      <h2 id="tituloLista">Suas galerias</h2>
+      <div id="listaGalerias" class="cartoes-galeria"><p class="detalhe">Carregando…</p></div>
     </div>
 
     <!-- Uma galeria -->

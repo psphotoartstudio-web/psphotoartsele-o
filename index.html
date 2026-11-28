@@ -32,24 +32,28 @@
   <div id="telaGaleria" class="oculto">
     <header class="topo">
       <div class="marca"><img src="img/logo.png" alt="PS Photoart"></div>
-      <button id="btnFinalizar" class="principal">Finalizar seleção</button>
     </header>
 
-    <div class="info-galeria">
-      <h1 id="nomeGaleria"></h1>
-      <p id="detalheGaleria"></p>
-    </div>
+    <section id="capa" class="capa">
+      <div class="capa-texto">
+        <h1 id="nomeGaleria"></h1>
+        <div id="detalheGaleria" class="chips"></div>
+      </div>
+    </section>
 
-    <div class="barra">
-      <div id="contador" class="contador"></div>
-      <div class="espaco"></div>
+    <div class="barra-sel">
+      <div class="sel-info">
+        <div id="contador" class="contador"></div>
+        <div id="trilhaSel" class="progresso fino"><div id="barraSel"></div></div>
+      </div>
       <div class="filtro">
         <button id="filtroTodas" class="ativo">Todas</button>
         <button id="filtroFavoritas">Só favoritas</button>
       </div>
+      <button id="btnFinalizar" class="principal">Finalizar seleção</button>
     </div>
 
-    <div id="grade" class="grade"></div>
+    <div id="grade" class="grade mosaico"></div>
   </div>
 
   <!-- Entrega final -->
@@ -66,7 +70,7 @@
       <div class="progresso" style="flex:1;margin:0"><div id="entBarra"></div></div>
       <span id="entTexto" class="detalhe"></span>
     </div>
-    <div id="gradeEntrega" class="grade"></div>
+    <div id="gradeEntrega" class="grade mosaico"></div>
   </div>
 
   <!-- Tela cheia -->

@@ -112,30 +112,77 @@ async function contar(gid, soFavoritas) {
   return count || 0;
 }
 
+let listaCache = [];
+let filtroLista = 'todas';
+
+function etapa(g) {
+  if (g.entrega_em) return 'entregues';
+  if (g.finalizada_em) return 'editar';
+  return 'aguardando';
+}
+
 async function carregarLista() {
   const caixa = $('listaGalerias');
   const { data, error } = await sb.from('galerias').select('*').order('criada_em', { ascending: false });
   if (error) { caixa.innerHTML = '<p class="erro">Não foi possível carregar as galerias.</p>'; return; }
-  if (!data.length) { caixa.innerHTML = '<p class="detalhe">Nenhuma galeria ainda. Crie a primeira acima.</p>'; return; }
+  listaCache = data;
+  $('sTodas').textContent = data.length;
+  $('sAguardando').textContent = data.filter((g) => etapa(g) === 'aguardando').length;
+  $('sEditar').textContent = data.filter((g) => etapa(g) === 'editar').length;
+  $('sEntregues').textContent = data.filter((g) => etapa(g) === 'entregues').length;
+  desenharLista();
+}
+
+function desenharLista() {
+  const caixa = $('listaGalerias');
+  const lista = filtroLista === 'todas' ? listaCache : listaCache.filter((g) => etapa(g) === filtroLista);
+  document.querySelectorAll('#resumo .stat').forEach((b) => b.classList.toggle('ativo', b.dataset.f === filtroLista));
+  if (!listaCache.length) { caixa.innerHTML = '<p class="detalhe">Nenhuma galeria ainda. Clique em “Criar galeria” para começar.</p>'; return; }
+  if (!lista.length) { caixa.innerHTML = '<p class="detalhe">Nenhuma galeria nesta etapa.</p>'; return; }
   caixa.innerHTML = '';
-  for (const g of data) {
-    const div = document.createElement('div');
-    div.className = 'cartao linha-galeria';
-    div.innerHTML = `
-      <div style="flex:1;min-width:200px">
-        <div class="titulo">${esc(g.nome)}</div>
-        <div class="detalhe">${esc(g.cliente || '')}${g.data_evento ? ' · ' + dataBR(g.data_evento + 'T12:00:00') : ''} · <span class="contagem">…</span></div>
+  for (const g of lista) {
+    const card = document.createElement('div');
+    card.className = 'cartao-gal';
+    card.tabIndex = 0;
+    card.innerHTML = `
+      <div class="gal-capa">
+        ${g.cliente ? `<span class="gal-cliente">${esc(g.cliente)}</span>` : ''}
+        <div class="gal-titulo">${esc(g.nome)}</div>
+        <div class="gal-data">${g.data_evento ? dataBR(g.data_evento + 'T12:00:00') : 'Sem data'}</div>
       </div>
-      ${situacao(g)}
-      <button>Abrir</button>`;
-    div.querySelector('button').addEventListener('click', () => abrirGaleria(g));
-    caixa.appendChild(div);
+      <div class="gal-rodape">
+        ${situacao(g)}
+        <span class="detalhe contagem">…</span>
+      </div>`;
+    card.addEventListener('click', () => abrirGaleria(g));
+    card.addEventListener('keydown', (e) => { if (e.key === 'Enter') abrirGaleria(g); });
+    caixa.appendChild(card);
     Promise.all([contar(g.id), contar(g.id, true)]).then(([t, f]) => {
-      div.querySelector('.contagem').textContent =
+      card.querySelector('.contagem').textContent =
         `${t} fotos · ${f} escolhidas${g.limite_fotos ? ' de ' + g.limite_fotos : ''}`;
     });
+    sb.from('fotos').select('caminho').eq('galeria_id', g.id).eq('descartada', false)
+      .order('ordem').limit(1).then(({ data }) => {
+        if (data && data[0]) {
+          const c = card.querySelector('.gal-capa');
+          c.style.backgroundImage = `url("${miniatura(data[0].caminho)}")`;
+          c.classList.add('com-foto');
+        }
+      });
   }
 }
+
+document.querySelectorAll('#resumo .stat').forEach((b) => b.addEventListener('click', () => {
+  filtroLista = b.dataset.f;
+  desenharLista();
+}));
+
+$('btnNova').addEventListener('click', () => {
+  const f = $('formNova');
+  f.classList.toggle('oculto');
+  if (!f.classList.contains('oculto')) { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); $('nNome').focus(); }
+});
+$('btnCancelarNova').addEventListener('click', () => $('formNova').classList.add('oculto'));
 
 // ===== Criar galeria =====
 $('formNova').addEventListener('submit', async (e) => {
@@ -153,6 +200,7 @@ $('formNova').addEventListener('submit', async (e) => {
   if (error) { $('erroNova').textContent = 'Não foi possível criar: ' + error.message; return; }
   senhaRecente[data.id] = senha;
   $('formNova').reset();
+  $('formNova').classList.add('oculto');
   $('nSenha').value = senhaSugerida();
   abrirGaleria(data);
 });
