@@ -248,7 +248,35 @@ area.addEventListener('drop', (e) => {
 });
 $('arquivos').addEventListener('change', (e) => { enviar([...e.target.files]); e.target.value = ''; });
 
+// Marca d'água com o logo retangular da PS Photoart (img/marca-dagua.png)
+let imagemMarca = null;
+function carregarMarca() {
+  if (imagemMarca) return Promise.resolve(imagemMarca);
+  return new Promise((ok) => {
+    const img = new Image();
+    img.onload = () => { imagemMarca = img; ok(img); };
+    img.onerror = () => ok(null);
+    img.src = 'img/marca-dagua.png';
+  });
+}
+
 function marcaDagua(ctx, w, h) {
+  if (!imagemMarca) { marcaDaguaTexto(ctx, w, h); return; }
+  const prop = imagemMarca.width / imagemMarca.height;
+  ctx.save();
+  // logo grande no centro
+  let lw = Math.min(w * 0.42, h * 0.62 * prop);
+  ctx.globalAlpha = 0.5;
+  ctx.drawImage(imagemMarca, (w - lw) / 2, (h - lw / prop) / 2, lw, lw / prop);
+  // logo pequeno no canto
+  lw = Math.min(w * 0.14, 220);
+  const margem = Math.max(8, w * 0.015);
+  ctx.globalAlpha = 0.75;
+  ctx.drawImage(imagemMarca, w - lw - margem, h - lw / prop - margem, lw, lw / prop);
+  ctx.restore();
+}
+
+function marcaDaguaTexto(ctx, w, h) {
   const tam = Math.max(14, Math.round(w / 22));
   ctx.save();
   ctx.font = `600 ${tam}px Georgia, serif`;
@@ -318,6 +346,7 @@ async function enviar(arquivos) {
   if (!novos.length) { avisar('Essas fotos já estão na galeria.'); return; }
 
   enviando = true;
+  await carregarMarca();
   if ($('separarAuto').checked && !detectorRostos && !detectorFalhou) {
     $('statusEnvio').textContent = 'Preparando o detector de olhos fechados…';
     await carregarDetector();
