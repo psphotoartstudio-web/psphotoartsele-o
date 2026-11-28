@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Seleção de Fotos · PS Photoart</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Tela de acesso -->
+  <div id="telaSenha" class="caixa">
+    <h1>PS Photoart</h1>
+    <p>Digite a senha que você recebeu para ver suas fotos.</p>
+    <form id="formSenha">
+      <div id="campoCodigo" class="oculto">
+        <label for="codigo">Código da galeria</label>
+        <input id="codigo" autocomplete="off">
+      </div>
+      <label for="senha">Senha</label>
+      <input id="senha" type="password" autocomplete="current-password" required>
+      <button class="principal" type="submit">Ver minhas fotos</button>
+      <div id="erroSenha" class="erro"></div>
+    </form>
+  </div>
+
+  <!-- Galeria -->
+  <div id="telaGaleria" class="oculto">
+    <header class="topo">
+      <div class="marca">PS <span>Photoart</span></div>
+      <button id="btnFinalizar" class="principal">Finalizar seleção</button>
+    </header>
+
+    <div class="info-galeria">
+      <h1 id="nomeGaleria"></h1>
+      <p id="detalheGaleria"></p>
+    </div>
+
+    <div class="barra">
+      <div id="contador" class="contador"></div>
+      <div class="espaco"></div>
+      <div class="filtro">
+        <button id="filtroTodas" class="ativo">Todas</button>
+        <button id="filtroFavoritas">Só favoritas</button>
+      </div>
+    </div>
+
+    <div id="grade" class="grade"></div>
+  </div>
+
+  <!-- Tela cheia -->
+  <div id="visualizador" class="visualizador oculto">
+    <button class="fechar" id="btnFechar">✕ Fechar</button>
+    <div class="palco">
+      <button class="seta esq" id="btnAnterior">‹</button>
+      <img id="imgGrande" alt="">
+      <button class="seta dir" id="btnProxima">›</button>
+    </div>
+    <div class="rodape">
+      <button id="btnFavoritarGrande">♡ Favoritar</button>
+      <input id="comentario" placeholder="Comentário para o fotógrafo (ex.: clarear um pouco)">
+      <button id="btnSalvarComentario">Salvar comentário</button>
+      <span id="posicao" class="detalhe"></span>
+    </div>
+  </div>
+
+  <div id="aviso" class="aviso oculto"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="config.js"></script>
+  <script src="cliente.js"></script>
+</body>
+</html>

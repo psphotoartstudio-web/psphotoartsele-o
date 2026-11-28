@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel do Fotógrafo · PS Photoart</title>
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Login -->
+  <div id="telaLogin" class="caixa oculto">
+    <h1>Painel do fotógrafo</h1>
+    <p>Entre com o e-mail e a senha que você criou no Supabase.</p>
+    <form id="formLogin">
+      <label for="email">E-mail</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="senhaLogin">Senha</label>
+      <input id="senhaLogin" type="password" autocomplete="current-password" required>
+      <button class="principal" type="submit">Entrar</button>
+      <div id="erroLogin" class="erro"></div>
+    </form>
+  </div>
+
+  <!-- Painel -->
+  <div id="telaPainel" class="oculto">
+    <header class="topo">
+      <div class="marca">PS <span>Photoart</span> · painel</div>
+      <div>
+        <button id="btnVoltar" class="oculto">← Galerias</button>
+        <button id="btnSair">Sair</button>
+      </div>
+    </header>
+
+    <!-- Lista de galerias -->
+    <div id="vistaLista" class="painel">
+      <h2>Nova galeria</h2>
+      <form id="formNova" class="cartao">
+        <div class="campos">
+          <div><label for="nNome">Nome do evento *</label><input id="nNome" required placeholder="Ex.: Casamento Ana e João"></div>
+          <div><label for="nCliente">Cliente</label><input id="nCliente" placeholder="Ex.: Ana Souza"></div>
+          <div><label for="nData">Data do evento</label><input id="nData" type="date"></div>
+          <div><label for="nLimite">Fotos no pacote</label><input id="nLimite" type="number" min="1" placeholder="Ex.: 50"></div>
+          <div><label for="nSenha">Senha do cliente *</label><input id="nSenha" required></div>
+        </div>
+        <div class="acoes"><button class="principal" type="submit">Criar galeria</button></div>
+        <div id="erroNova" class="erro"></div>
+      </form>
+
+      <h2>Suas galerias</h2>
+      <div id="listaGalerias"><p class="detalhe">Carregando…</p></div>
+    </div>
+
+    <!-- Uma galeria -->
+    <div id="vistaGaleria" class="painel oculto">
+      <h2 id="gTitulo"></h2>
+      <div class="cartao">
+        <div id="gDetalhe" class="detalhe"></div>
+        <label>Link para o cliente</label>
+        <input id="gLink" readonly>
+        <div class="acoes">
+          <button id="btnCopiarLink">Copiar link</button>
+          <button id="btnWhats">Copiar mensagem para WhatsApp</button>
+          <a id="btnAbrirCliente" class="botao" target="_blank" rel="noopener">Ver como o cliente</a>
+        </div>
+        <div id="gSenhaAviso" class="detalhe oculto" style="margin-top:10px"></div>
+      </div>
+
+      <div class="cartao">
+        <strong>Enviar fotos</strong>
+        <p class="detalhe">Arraste as fotos em JPG aqui. O site cria versões leves com marca d'água para o cliente; os seus originais não saem do seu computador.</p>
+        <div id="areaEnvio" class="area-envio" style="margin-top:12px">
+          Arraste as fotos aqui ou clique para escolher
+          <input id="arquivos" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+        </div>
+        <div id="statusEnvio" class="detalhe" style="margin-top:10px"></div>
+        <div class="progresso"><div id="barraEnvio"></div></div>
+      </div>
+
+      <div class="cartao">
+        <strong>Fotos escolhidas pelo cliente</strong>
+        <p id="gResumo" class="detalhe"></p>
+        <label>Nomes dos arquivos (para achar no Lightroom)</label>
+        <textarea id="gNomes" class="lista-nomes" readonly></textarea>
+        <div class="acoes">
+          <button id="btnCopiarNomes">Copiar nomes</button>
+          <button id="btnBaixarLista">Baixar lista (.txt)</button>
+          <button id="btnAtualizar">Atualizar</button>
+        </div>
+        <div id="gComentarios" style="margin-top:14px"></div>
+      </div>
+
+      <div class="cartao">
+        <button id="btnExcluir" class="perigo">Excluir galeria e todas as fotos</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="aviso" class="aviso oculto"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="config.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
