@@ -31,6 +31,7 @@
       <div class="marca">PS <span>Photoart</span> · painel</div>
       <div>
         <button id="btnVoltar" class="oculto">← Galerias</button>
+        <a class="botao" href="editor.html">Estilos de edição</a>
         <button id="btnSair">Sair</button>
       </div>
     </header>
@@ -76,6 +77,8 @@
           Arraste as fotos aqui ou clique para escolher
           <input id="arquivos" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
         </div>
+        <label for="estiloEnvio">Aplicar estilo de edição nas fotos que o cliente vê</label>
+        <select id="estiloEnvio"><option value="">Sem edição (fotos já editadas)</option></select>
         <label class="marcar"><input id="separarAuto" type="checkbox" checked> Separar automaticamente (descarta tremidas, olhos fechados e repetidas)</label>
         <div id="statusEnvio" class="detalhe" style="margin-top:10px"></div>
         <div class="progresso"><div id="barraEnvio"></div></div>
@@ -115,6 +118,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="config.js"></script>
   <script src="separacao.js"></script>
+  <script src="lut.js"></script>
   <script src="admin.js"></script>
 </body>
 </html>

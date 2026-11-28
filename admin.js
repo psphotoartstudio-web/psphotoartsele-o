@@ -65,6 +65,22 @@ function mostrarPainel() {
   $('telaPainel').classList.remove('oculto');
   $('nSenha').value = senhaSugerida();
   mostrarLista();
+  carregarEstilosEnvio();
+}
+
+async function carregarEstilosEnvio() {
+  const { data } = await sb.from('presets').select('id, nome').order('nome');
+  if (!data) return;
+  $('estiloEnvio').innerHTML = '<option value="">Sem edição (fotos já editadas)</option>' +
+    data.map((p) => `<option value="${p.id}">${esc(p.nome)}</option>`).join('');
+}
+
+async function lutEnvio() {
+  const id = $('estiloEnvio').value;
+  if (!id) return null;
+  const { data, error } = await sb.from('presets').select('lut').eq('id', id).single();
+  if (error) throw error;
+  return decodificarLUT(data.lut);
 }
 
 // ===== Lista =====
@@ -251,23 +267,24 @@ function marcaDagua(ctx, w, h) {
   ctx.restore();
 }
 
-function reduzir(bitmap, ladoMaior, comMarca, qualidade) {
+function reduzir(bitmap, ladoMaior, comMarca, qualidade, lut) {
   const fator = Math.min(1, ladoMaior / Math.max(bitmap.width, bitmap.height));
   const w = Math.round(bitmap.width * fator), h = Math.round(bitmap.height * fator);
   const canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently: !!lut });
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(bitmap, 0, 0, w, h);
+  if (lut) ctx.putImageData(aplicarLUT(ctx.getImageData(0, 0, w, h), lut), 0, 0);
   if (comMarca) marcaDagua(ctx, w, h);
   return new Promise((ok) => canvas.toBlob(ok, 'image/jpeg', qualidade));
 }
 
-async function enviarUma(file, gid, ordem) {
+async function enviarUma(file, gid, ordem, lut) {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
   const analise = $('separarAuto').checked ? analisarFoto(bitmap) : {};
-  const grande = await reduzir(bitmap, 1800, true, 0.82);
-  const mini = await reduzir(bitmap, 500, true, 0.75);
+  const grande = await reduzir(bitmap, 1800, true, 0.82, lut);
+  const mini = await reduzir(bitmap, 500, true, 0.75, lut);
   bitmap.close();
 
   const id = crypto.randomUUID();
@@ -306,6 +323,9 @@ async function enviar(arquivos) {
     await carregarDetector();
     if (detectorFalhou) avisar('O detector de olhos não carregou. As outras verificações continuam.');
   }
+  let lut = null;
+  try { lut = await lutEnvio(); }
+  catch (e) { enviando = false; avisar('Não deu para carregar o estilo escolhido.'); return; }
   const inicio = existentes.length;
   let feitos = 0, falhas = [];
   const status = () => {
@@ -320,7 +340,7 @@ async function enviar(arquivos) {
   async function trabalhador() {
     while (proximo < novos.length) {
       const i = proximo++;
-      try { await enviarUma(novos[i], gid, inicio + i); }
+      try { await enviarUma(novos[i], gid, inicio + i, lut); }
       catch (e) { console.error(novos[i].name, e); falhas.push(novos[i].name); }
       feitos++; status();
     }
