@@ -76,8 +76,19 @@
           Arraste as fotos aqui ou clique para escolher
           <input id="arquivos" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
         </div>
+        <label class="marcar"><input id="separarAuto" type="checkbox" checked> Separar automaticamente (descarta tremidas, olhos fechados e repetidas)</label>
         <div id="statusEnvio" class="detalhe" style="margin-top:10px"></div>
         <div class="progresso"><div id="barraEnvio"></div></div>
+      </div>
+
+      <div class="cartao">
+        <strong>Descarte</strong>
+        <p id="resumoDescarte" class="detalhe"></p>
+        <div class="acoes">
+          <button id="btnVerDescarte" class="oculto">Ver fotos descartadas</button>
+          <button id="btnReanalisar">Refazer separação</button>
+        </div>
+        <div id="gradeDescartadas" class="grade grade-descarte oculto"></div>
       </div>
 
       <div class="cartao">
@@ -103,6 +114,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="config.js"></script>
+  <script src="separacao.js"></script>
   <script src="admin.js"></script>
 </body>
 </html>

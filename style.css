@@ -168,3 +168,17 @@ label { display: block; font-size: 13px; color: var(--suave); margin: 12px 0 4px
   .info-galeria h1 { font-size: 28px; }
   .marca { font-size: 20px; }
 }
+
+/* ===== Descarte (painel) ===== */
+label.marcar { display: flex; align-items: center; gap: 8px; color: var(--texto); font-size: 14px; margin-top: 14px; cursor: pointer; }
+label.marcar input { width: auto; accent-color: var(--destaque); }
+.grade-descarte { padding: 14px 0 0; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.foto.descartada img { opacity: .75; }
+.foto .motivo {
+  position: absolute; left: 6px; top: 6px; font-size: 11px;
+  background: rgba(0,0,0,.7); padding: 2px 8px; border-radius: 10px; color: var(--perigo);
+}
+.foto .recuperar {
+  position: absolute; left: 6px; right: 6px; bottom: 6px;
+  font-size: 12px; padding: 6px; background: rgba(0,0,0,.75);
+}

@@ -84,7 +84,8 @@ function situacao(g) {
 }
 
 async function contar(gid, soFavoritas) {
-  let q = sb.from('fotos').select('id', { count: 'exact', head: true }).eq('galeria_id', gid);
+  let q = sb.from('fotos').select('id', { count: 'exact', head: true })
+    .eq('galeria_id', gid).eq('descartada', false);
   if (soFavoritas) q = q.eq('favorita', true);
   const { count } = await q;
   return count || 0;
@@ -161,6 +162,8 @@ function abrirGaleria(g) {
 
   $('statusEnvio').textContent = '';
   $('barraEnvio').style.width = '0';
+  $('gradeDescartadas').classList.add('oculto');
+  $('btnVerDescarte').textContent = 'Ver fotos descartadas';
   carregarSelecao();
 }
 
@@ -189,8 +192,9 @@ async function carregarSelecao() {
   try {
     fotos = await buscarTodas(() =>
       sb.from('fotos').select('nome_arquivo, favorita, comentario, ordem')
-        .eq('galeria_id', gid).order('ordem', { ascending: true }));
+        .eq('galeria_id', gid).eq('descartada', false).order('ordem', { ascending: true }));
   } catch (e) { $('gResumo').textContent = 'Não foi possível carregar as fotos.'; return; }
+  carregarDescartadas();
 
   galeriaAtual._total = fotos.length;
   const favs = fotos.filter((f) => f.favorita);
@@ -261,6 +265,7 @@ function reduzir(bitmap, ladoMaior, comMarca, qualidade) {
 
 async function enviarUma(file, gid, ordem) {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const analise = $('separarAuto').checked ? analisarFoto(bitmap) : {};
   const grande = await reduzir(bitmap, 1800, true, 0.82);
   const mini = await reduzir(bitmap, 500, true, 0.75);
   bitmap.close();
@@ -274,7 +279,7 @@ async function enviarUma(file, gid, ordem) {
   if (r.error) throw r.error;
 
   const { error } = await sb.from('fotos').insert({
-    galeria_id: gid, caminho: `${gid}/${id}.jpg`, nome_arquivo: file.name, ordem,
+    galeria_id: gid, caminho: `${gid}/${id}.jpg`, nome_arquivo: file.name, ordem, ...analise,
   });
   if (error) throw error;
 }
@@ -296,6 +301,11 @@ async function enviar(arquivos) {
   if (!novos.length) { avisar('Essas fotos já estão na galeria.'); return; }
 
   enviando = true;
+  if ($('separarAuto').checked && !detectorRostos && !detectorFalhou) {
+    $('statusEnvio').textContent = 'Preparando o detector de olhos fechados…';
+    await carregarDetector();
+    if (detectorFalhou) avisar('O detector de olhos não carregou. As outras verificações continuam.');
+  }
   const inicio = existentes.length;
   let feitos = 0, falhas = [];
   const status = () => {
@@ -316,13 +326,101 @@ async function enviar(arquivos) {
     }
   }
   await Promise.all([trabalhador(), trabalhador(), trabalhador(), trabalhador()]);
+
+  let resumoSeparacao = '';
+  if ($('separarAuto').checked) {
+    $('statusEnvio').textContent = 'Separando as fotos…';
+    try {
+      const n = await aplicarSeparacao(gid);
+      resumoSeparacao = n ? ` ${n} foram para o descarte.` : ' Nenhuma foi descartada.';
+    } catch (e) {
+      console.error(e);
+      resumoSeparacao = ' Não deu para fazer a separação automática agora.';
+    }
+  }
   enviando = false;
 
-  $('statusEnvio').textContent = `Pronto! ${novos.length - falhas.length} fotos enviadas.` +
+  $('statusEnvio').textContent = `Pronto! ${novos.length - falhas.length} fotos enviadas.` + resumoSeparacao +
     (pulados ? ` ${pulados} já estavam na galeria.` : '') +
     (falhas.length ? ` Falharam: ${falhas.slice(0, 10).join(', ')}${falhas.length > 10 ? '…' : ''}. Envie de novo só essas.` : '');
   carregarSelecao();
 }
+
+// ===== Separação automática =====
+async function aplicarSeparacao(gid) {
+  const fotos = await buscarTodas(() =>
+    sb.from('fotos').select('id, ordem, nitidez, dhash, olhos_fechados, descartada, motivo, manual')
+      .eq('galeria_id', gid).order('ordem', { ascending: true }));
+  const mudancas = decidirDescartes(fotos);
+
+  // agrupa por (descartada, motivo) para atualizar em lotes
+  const grupos = new Map();
+  for (const m of mudancas) {
+    const chave = m.descartada + '|' + (m.motivo || '');
+    if (!grupos.has(chave)) grupos.set(chave, { descartada: m.descartada, motivo: m.motivo, ids: [] });
+    grupos.get(chave).ids.push(m.id);
+  }
+  for (const g of grupos.values()) {
+    for (let i = 0; i < g.ids.length; i += 150) {
+      const { error } = await sb.from('fotos').update({ descartada: g.descartada, motivo: g.motivo })
+        .in('id', g.ids.slice(i, i + 150));
+      if (error) throw error;
+    }
+  }
+  return mudancas.filter((m) => m.descartada).length;
+}
+
+async function carregarDescartadas() {
+  const gid = galeriaAtual.id;
+  const caixa = $('gradeDescartadas');
+  let fotos;
+  try {
+    fotos = await buscarTodas(() =>
+      sb.from('fotos').select('id, caminho, nome_arquivo, motivo')
+        .eq('galeria_id', gid).eq('descartada', true).order('ordem', { ascending: true }));
+  } catch (e) { $('resumoDescarte').textContent = 'Não foi possível carregar o descarte.'; return; }
+
+  const por = (m) => fotos.filter((f) => f.motivo === m).length;
+  $('resumoDescarte').textContent = fotos.length
+    ? `${fotos.length} no descarte: ${por('tremida')} tremidas ou desfocadas, ${por('olhos fechados')} com olhos fechados, ${por('repetida')} repetidas. O cliente não vê estas fotos.`
+    : 'Nenhuma foto no descarte.';
+  $('btnVerDescarte').classList.toggle('oculto', !fotos.length);
+
+  caixa.innerHTML = '';
+  for (const f of fotos) {
+    const div = document.createElement('div');
+    div.className = 'foto descartada';
+    div.innerHTML = `
+      <img loading="lazy" src="${miniatura(f.caminho)}" alt="" title="${esc(f.nome_arquivo)}">
+      <span class="motivo">${esc(f.motivo)}</span>
+      <button class="recuperar">Recuperar</button>`;
+    div.querySelector('img').addEventListener('click', () => window.open(ampliada(f.caminho), '_blank'));
+    div.querySelector('.recuperar').addEventListener('click', async () => {
+      const { error } = await sb.from('fotos')
+        .update({ descartada: false, motivo: null, manual: true }).eq('id', f.id);
+      if (error) { avisar('Não foi possível recuperar.'); return; }
+      avisar('Foto recuperada. O cliente já pode ver.');
+      carregarDescartadas(); carregarSelecao();
+    });
+    caixa.appendChild(div);
+  }
+}
+
+$('btnVerDescarte').addEventListener('click', () => {
+  const g = $('gradeDescartadas');
+  g.classList.toggle('oculto');
+  $('btnVerDescarte').textContent = g.classList.contains('oculto') ? 'Ver fotos descartadas' : 'Esconder fotos descartadas';
+});
+
+$('btnReanalisar').addEventListener('click', async () => {
+  $('btnReanalisar').disabled = true;
+  try {
+    const n = await aplicarSeparacao(galeriaAtual.id);
+    avisar(`Separação refeita. ${n} fotos no descarte.`);
+  } catch (e) { avisar('Não foi possível refazer a separação.'); }
+  $('btnReanalisar').disabled = false;
+  carregarDescartadas(); carregarSelecao();
+});
 
 // ===== Excluir =====
 $('btnExcluir').addEventListener('click', async () => {
