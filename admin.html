@@ -71,6 +71,25 @@
 
       <h2 id="tituloLista">Suas galerias</h2>
       <div id="listaGalerias" class="cartoes-galeria"><p class="detalhe">Carregando…</p></div>
+
+      <h2>Aviso no WhatsApp</h2>
+      <div class="cartao">
+        <p class="detalhe">Receba uma mensagem no seu WhatsApp quando um cliente finalizar a seleção.</p>
+        <ol class="passos">
+          <li>Salve nos contatos o número do CallMeBot (confira o número atual em callmebot.com).</li>
+          <li>Mande para ele: <strong>I allow callmebot to send me messages</strong></li>
+          <li>Ele responde com um código (apikey). Cole abaixo junto com o seu número.</li>
+        </ol>
+        <div class="campos">
+          <div><label for="avZap">Seu WhatsApp com DDI (ex.: +5547999999999)</label><input id="avZap" placeholder="+55..."></div>
+          <div><label for="avKey">Código (apikey)</label><input id="avKey" autocomplete="off"></div>
+        </div>
+        <div class="acoes">
+          <button id="btnSalvarAviso" class="principal">Salvar</button>
+          <button id="btnTestarAviso">Enviar mensagem de teste</button>
+        </div>
+        <div id="avStatus" class="detalhe" style="margin-top:8px"></div>
+      </div>
     </div>
 
     <!-- Uma galeria -->

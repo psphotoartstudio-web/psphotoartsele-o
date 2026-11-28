@@ -317,3 +317,17 @@ button.grande { padding: 12px 22px; border-radius: 10px; font-size: 15px; }
 
 /* Editor de estilos */
 input[type=file]::file-selector-button { font: inherit; border: 1px solid var(--borda); background: var(--painel); border-radius: 6px; padding: 5px 12px; margin-right: 10px; cursor: pointer; }
+
+/* Tira de miniaturas na tela cheia */
+.tira { position: relative; display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px; background: #0c0c0c; scrollbar-width: thin; }
+.tira .mini { flex: 0 0 auto; width: 64px; height: 48px; padding: 0; border: 2px solid transparent; border-radius: 6px; overflow: hidden; background: #222; opacity: .6; }
+.tira .mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tira .mini.fav { border-color: #4aa3e3; opacity: .9; }
+.tira .mini.atual { border-color: #fff; opacity: 1; }
+.visualizador .dica { margin-left: auto; }
+.mosaico-fim { height: 1px; }
+@media (max-width: 600px) { .tira .mini { width: 52px; height: 40px; } .visualizador .dica { display: none; } }
+
+/* Aviso por WhatsApp (painel) */
+.passos { margin: 8px 0 0 18px; color: var(--suave); font-size: 14px; }
+.passos li { margin: 2px 0; }

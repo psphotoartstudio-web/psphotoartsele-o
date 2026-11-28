@@ -105,7 +105,7 @@ function desenharGrade() {
   const lista = visiveis();
   const grade = $('grade');
   grade.innerHTML = '';
-  _mosaicos.delete(grade);
+  limparMosaico(grade);
   if (!lista.length) {
     grade.innerHTML = `<p class="detalhe">${filtro === 'favoritas' ? 'Você ainda não favoritou nenhuma foto.' : 'Ainda não há fotos nesta galeria.'}</p>`;
     return;
@@ -115,6 +115,7 @@ function desenharGrade() {
     const div = document.createElement('div');
     div.className = 'foto' + (f.favorita ? ' favorita' : '');
     div.dataset.id = f.id;
+    f._no = div;
     div.innerHTML = `
       <img loading="lazy" src="${miniatura(f.caminho)}" alt="">
       ${f.comentario ? '<span class="tem-comentario">💬</span>' : ''}
@@ -127,7 +128,7 @@ function desenharGrade() {
 }
 
 function atualizarCartao(f) {
-  const div = document.querySelector(`.foto[data-id="${f.id}"]`);
+  const div = f._no;
   if (!div) return;
   div.classList.toggle('favorita', f.favorita);
   div.querySelector('.coracao').textContent = f.favorita ? '♥' : '♡';
@@ -187,10 +188,28 @@ function atualizarVisualizador() {
   $('btnFavoritarGrande').classList.toggle('principal', f.favorita);
   $('comentario').value = f.comentario || '';
   const lista = visiveis();
-  $('posicao').textContent = `${lista.indexOf(f) + 1} de ${lista.length}`;
+  const pos = lista.indexOf(f);
+  $('posicao').textContent = `${pos + 1} de ${lista.length} · ${fotos.filter((x) => x.favorita).length} escolhidas`;
+  desenharTira(lista, pos);
   // pré-carrega a próxima
   const prox = lista[(lista.indexOf(f) + 1) % lista.length];
   if (prox) new Image().src = ampliada(prox.caminho);
+}
+
+function desenharTira(lista, pos) {
+  const t = $('tira');
+  t.innerHTML = '';
+  const ini = Math.max(0, pos - 15), fim = Math.min(lista.length, pos + 16);
+  for (let i = ini; i < fim; i++) {
+    const f = lista[i];
+    const b = document.createElement('button');
+    b.className = 'mini' + (i === pos ? ' atual' : '') + (f.favorita ? ' fav' : '');
+    b.innerHTML = `<img src="${miniatura(f.caminho)}" alt="">`;
+    b.addEventListener('click', () => { atual = fotos.indexOf(f); atualizarVisualizador(); });
+    t.appendChild(b);
+  }
+  const at = t.querySelector('.atual');
+  if (at) t.scrollLeft = at.offsetLeft - t.clientWidth / 2 + at.clientWidth / 2;
 }
 
 $('btnFechar').addEventListener('click', fechar);
@@ -203,7 +222,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') fechar();
   if (e.key === 'ArrowLeft') mover(-1);
   if (e.key === 'ArrowRight') mover(1);
-  if (e.key === ' ') { e.preventDefault(); alternar(fotos[atual]); }
+  if (e.key === ' ' || e.key.toLowerCase() === 'f') { e.preventDefault(); alternar(fotos[atual]); }
 });
 
 // Deslizar no celular

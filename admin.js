@@ -67,6 +67,9 @@ function mostrarPainel() {
   mostrarLista();
   carregarEstilosEnvio();
   limparVencidas();
+  carregarAviso();
+  verificarNovas();
+  setInterval(verificarNovas, 60000);
 }
 
 async function carregarEstilosEnvio() {
@@ -549,3 +552,46 @@ $('btnExcluir').addEventListener('click', async () => {
 });
 
 iniciar();
+
+
+// ===== Aviso no WhatsApp e aviso dentro do painel =====
+async function carregarAviso() {
+  const { data } = await sb.from('ajustes').select('whatsapp, apikey').maybeSingle();
+  if (data) { $('avZap').value = data.whatsapp || ''; $('avKey').value = data.apikey || ''; }
+}
+
+$('btnSalvarAviso').addEventListener('click', async () => {
+  const zap = $('avZap').value.replace(/[^\d+]/g, '');
+  const key = $('avKey').value.trim();
+  if (!zap || !key) { $('avStatus').textContent = 'Preencha o número e o código.'; return; }
+  const { data: u } = await sb.auth.getUser();
+  const { error } = await sb.from('ajustes').upsert({ dono: u.user.id, whatsapp: zap, apikey: key });
+  $('avStatus').textContent = error
+    ? 'Não foi possível salvar: ' + error.message + ' (rode o arquivo avisos-whatsapp.sql no Supabase)'
+    : 'Salvo! Clique em “Enviar mensagem de teste”.';
+});
+
+$('btnTestarAviso').addEventListener('click', async () => {
+  const { error } = await sb.rpc('testar_aviso');
+  $('avStatus').textContent = error
+    ? 'Não foi possível enviar: ' + error.message
+    : 'Teste enviado. A mensagem chega em alguns segundos. Se não chegar, confira o número e o código.';
+});
+
+// Aviso de reserva: com o painel aberto, avisa na tela quando algum cliente finalizar
+let conhecidas = null;
+async function verificarNovas() {
+  const { data } = await sb.from('galerias').select('id, nome, cliente, finalizada_em').not('finalizada_em', 'is', null);
+  if (!data) return;
+  const ids = new Set(data.map((g) => g.id));
+  if (conhecidas) {
+    const novas = data.filter((g) => !conhecidas.has(g.id));
+    if (novas.length) {
+      const g = novas[0];
+      avisar(`${g.cliente || 'Um cliente'} finalizou a seleção de “${g.nome}”.`);
+      document.title = '(' + novas.length + ') Nova seleção · PS Photoart';
+      if (!$('vistaLista').classList.contains('oculto')) carregarLista();
+    }
+  }
+  conhecidas = ids;
+}
