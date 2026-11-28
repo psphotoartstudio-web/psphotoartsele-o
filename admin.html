@@ -7,13 +7,16 @@
   <meta name="robots" content="noindex">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="img/icone.png">
+  <meta name="theme-color" content="#116ab0">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
   <!-- Login -->
   <div id="telaLogin" class="caixa oculto">
-    <h1>Painel do fotógrafo</h1>
+    <img class="logo-grande" src="img/logo.png" alt="PS Photoart">
+    <h1 style="text-align:center">Painel do fotógrafo</h1>
     <p>Entre com o e-mail e a senha que você criou no Supabase.</p>
     <form id="formLogin">
       <label for="email">E-mail</label>
@@ -28,7 +31,7 @@
   <!-- Painel -->
   <div id="telaPainel" class="oculto">
     <header class="topo">
-      <div class="marca">PS <span>Photoart</span> · painel</div>
+      <div class="marca"><img src="img/logo.png" alt="PS Photoart"> painel</div>
       <div>
         <button id="btnVoltar" class="oculto">← Galerias</button>
         <a class="botao" href="editor.html">Estilos de edição</a>

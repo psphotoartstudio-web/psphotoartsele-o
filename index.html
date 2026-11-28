@@ -6,14 +6,16 @@
   <title>Seleção de Fotos · PS Photoart</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="img/icone.png">
+  <meta name="theme-color" content="#116ab0">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
   <!-- Tela de acesso -->
   <div id="telaSenha" class="caixa">
-    <h1>PS Photoart</h1>
-    <p>Digite a senha que você recebeu para ver suas fotos.</p>
+    <img class="logo-grande" src="img/logo.png" alt="PS Photoart">
+    <p style="text-align:center">Digite a senha que você recebeu para ver suas fotos.</p>
     <form id="formSenha">
       <div id="campoCodigo" class="oculto">
         <label for="codigo">Código da galeria</label>
@@ -29,7 +31,7 @@
   <!-- Galeria -->
   <div id="telaGaleria" class="oculto">
     <header class="topo">
-      <div class="marca">PS <span>Photoart</span></div>
+      <div class="marca"><img src="img/logo.png" alt="PS Photoart"></div>
       <button id="btnFinalizar" class="principal">Finalizar seleção</button>
     </header>
 
