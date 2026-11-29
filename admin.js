@@ -572,6 +572,7 @@ $('btnSalvarAviso').addEventListener('click', async () => {
 });
 
 $('btnTestarAviso').addEventListener('click', async () => {
+  if (!$('avKey').value.trim()) { $('avStatus').textContent = 'Falta o código (apikey). Peça ao CallMeBot pelo WhatsApp, cole aqui e clique em Salvar.'; return; }
   const { error } = await sb.rpc('testar_aviso');
   $('avStatus').textContent = error
     ? 'Não foi possível enviar: ' + error.message
