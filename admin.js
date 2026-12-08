@@ -129,6 +129,7 @@ async function carregarLista() {
   const { data, error } = await sb.from('galerias').select('*').order('criada_em', { ascending: false });
   if (error) { caixa.innerHTML = '<p class="erro">Não foi possível carregar as galerias.</p><p class="detalhe">Detalhe do erro: ' + esc(error.message || error.code || 'sem detalhe') + '</p><button id="btnTentar">Tentar de novo</button>'; $('btnTentar').addEventListener('click', carregarLista); return; }
   listaCache = data;
+  desenharAtencao();
   $('sTodas').textContent = data.length;
   $('sAguardando').textContent = data.filter((g) => etapa(g) === 'aguardando').length;
   $('sEditar').textContent = data.filter((g) => etapa(g) === 'editar').length;
@@ -201,6 +202,11 @@ $('formNova').addEventListener('submit', async (e) => {
     p_senha: senha,
   });
   if (error) { $('erroNova').textContent = 'Não foi possível criar: ' + error.message; return; }
+  const extra = $('nExtra').value ? parseFloat($('nExtra').value) : null;
+  if (extra !== null) {
+    await sb.from('galerias').update({ valor_extra: extra }).eq('id', data.id);
+    data.valor_extra = extra;
+  }
   senhaRecente[data.id] = senha;
   $('formNova').reset();
   $('formNova').classList.add('oculto');
@@ -221,10 +227,15 @@ function abrirGaleria(g) {
     g.cliente ? esc(g.cliente) : '',
     g.data_evento ? dataBR(g.data_evento + 'T12:00:00') : '',
     g.limite_fotos ? `Pacote: ${g.limite_fotos} fotos` : '',
+    g.valor_extra != null ? `Foto extra: ${reais(g.valor_extra)}` : '',
     situacao(g),
+    'aberta_em' in g ? (g.aberta_em ? `Cliente abriu em ${dataBR(g.aberta_em)} (${g.acessos} acesso${g.acessos > 1 ? 's' : ''})` : 'Cliente ainda não abriu') : '',
   ].filter(Boolean).join(' · ');
 
   const link = linkCliente(g);
+  $('gExtra').value = g.valor_extra != null ? g.valor_extra : '';
+  $('qrSenha').value = senhaRecente[g.id] || '';
+  desenharQR($('qrCanvas'), link, 220);
   $('gLink').value = link;
   $('btnAbrirCliente').href = link;
 
@@ -275,7 +286,7 @@ async function carregarSelecao() {
   const favs = fotos.filter((f) => f.favorita);
   const lim = galeriaAtual.limite_fotos;
   $('gResumo').textContent = `${fotos.length} fotos na galeria · ${favs.length} escolhidas` +
-    (lim ? ` de ${lim}` : '') + (lim && favs.length > lim ? ` (${favs.length - lim} extras)` : '');
+    (lim ? ` de ${lim}` : '') + (lim && favs.length > lim ? ` (${favs.length - lim} extras${galeriaAtual.valor_extra != null ? ' = ' + reais((favs.length - lim) * galeriaAtual.valor_extra) : ''})` : '');
   $('gNomes').value = favs.map((f) => f.nome_arquivo).join(', ');
 
   const comentados = fotos.filter((f) => f.comentario);
@@ -595,4 +606,174 @@ async function verificarNovas() {
     }
   }
   conhecidas = ids;
+}
+
+
+// ===== Valor por foto extra (editar na galeria) =====
+$('gExtra').addEventListener('change', async () => {
+  const v = $('gExtra').value === '' ? null : parseFloat($('gExtra').value);
+  const { error } = await sb.from('galerias').update({ valor_extra: v }).eq('id', galeriaAtual.id);
+  if (error) { avisar('Não foi possível salvar o valor.'); return; }
+  galeriaAtual.valor_extra = v;
+  avisar('Valor da foto extra salvo.');
+  carregarSelecao();
+});
+
+// ===== Precisam de atenção (lembretes de clientes parados) =====
+function textoDias(n) { n = Math.floor(n); return n + (n === 1 ? ' dia' : ' dias'); }
+
+function mensagemLembrete(g, tipo) {
+  const nome = g.cliente ? g.cliente.split(' ')[0] : '';
+  const saud = nome ? `Olá, ${nome}!` : 'Olá!';
+  const link = linkCliente(g);
+  if (tipo === 'naoabriu') {
+    return `${saud} Suas fotos de "${g.nome}" já estão disponíveis para você escolher 📸\n\nAcesse: ${link}\nSenha: (a que te passei)\n\nQualquer dúvida é só chamar!\nPS Photoart`;
+  }
+  return `${saud} Passando para lembrar que o prazo para escolher suas fotos de "${g.nome}" termina em ${dataBR(g.prazo_selecao)} 📸\n\nAcesse: ${link}\nSenha: (a que te passei)\n\nSe precisar de ajuda para escolher, é só chamar!\nPS Photoart`;
+}
+
+function pendencia(g) {
+  const agora = new Date();
+  const dias = (d) => (agora - new Date(d)) / 864e5;
+  if (g.entrega_em) return null;
+  if (g.finalizada_em) {
+    return { texto: `Seleção finalizada há ${textoDias(dias(g.finalizada_em))}. Falta editar e entregar.` };
+  }
+  if (!('aberta_em' in g)) return null; // banco ainda sem as colunas novas
+  const faltam = (new Date(g.prazo_selecao) - agora) / 864e5;
+  if (!g.aberta_em) {
+    if (dias(g.criada_em) >= 2) return { texto: `O cliente ainda não abriu a galeria (criada há ${textoDias(dias(g.criada_em))}).`, msg: mensagemLembrete(g, 'naoabriu') };
+    return null;
+  }
+  if (faltam < 0) return { texto: 'O prazo de seleção terminou e o cliente não finalizou.' };
+  if (faltam <= 3) return { texto: `O prazo de seleção termina em ${textoDias(Math.max(faltam, 0))} e o cliente ainda não finalizou.`, msg: mensagemLembrete(g, 'prazo') };
+  if (g.ultimo_acesso && dias(g.ultimo_acesso) >= 5) return { texto: `O cliente parou de escolher: último acesso há ${textoDias(dias(g.ultimo_acesso))}.`, msg: mensagemLembrete(g, 'prazo') };
+  return null;
+}
+
+function desenharAtencao() {
+  const itens = listaCache.map((g) => ({ g, p: pendencia(g) })).filter((x) => x.p);
+  const caixa = $('atencao');
+  caixa.classList.toggle('oculto', !itens.length);
+  const lista = $('atencaoLista');
+  lista.innerHTML = '';
+  for (const { g, p } of itens) {
+    const linha = document.createElement('div');
+    linha.className = 'atencao-linha';
+    linha.innerHTML = `<div class="atencao-txt"><strong>${esc(g.nome)}</strong>${g.cliente ? ' · ' + esc(g.cliente) : ''}<div class="detalhe">${esc(p.texto)}</div></div><div class="acoes"></div>`;
+    const acoes = linha.querySelector('.acoes');
+    if (p.msg) {
+      const b = document.createElement('button');
+      b.textContent = 'Copiar mensagem';
+      b.addEventListener('click', () => copiar(p.msg, 'Mensagem copiada! É só colar no WhatsApp.'));
+      acoes.appendChild(b);
+    }
+    const a = document.createElement('button');
+    a.textContent = 'Abrir';
+    a.addEventListener('click', () => abrirGaleria(g));
+    acoes.appendChild(a);
+    lista.appendChild(linha);
+  }
+}
+
+// ===== QR code e cartaz para imprimir =====
+function desenharQR(canvas, texto, tamanho) {
+  const qr = qrcode(0, 'M');
+  qr.addData(texto);
+  qr.make();
+  const n = qr.getModuleCount();
+  const margem = 4;
+  const cel = tamanho / (n + margem * 2);
+  canvas.width = canvas.height = tamanho;
+  const c = canvas.getContext('2d');
+  c.fillStyle = '#fff';
+  c.fillRect(0, 0, tamanho, tamanho);
+  c.fillStyle = '#14212b';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    if (qr.isDark(y, x)) c.fillRect(Math.floor((x + margem) * cel), Math.floor((y + margem) * cel), Math.ceil(cel), Math.ceil(cel));
+  }
+}
+
+function baixarCanvas(canvas, nome) {
+  canvas.toBlob((blob) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = nome;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  }, 'image/png');
+}
+
+const nomeSeguro = (t) => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'galeria';
+
+$('btnQrPng').addEventListener('click', () => {
+  const c = document.createElement('canvas');
+  desenharQR(c, linkCliente(galeriaAtual), 1000);
+  baixarCanvas(c, 'qr-' + nomeSeguro(galeriaAtual.nome) + '.png');
+});
+
+function quebrarTexto(c, texto, largura) {
+  const linhas = []; let atual = '';
+  for (const palavra of texto.split(' ')) {
+    const teste = atual ? atual + ' ' + palavra : palavra;
+    if (c.measureText(teste).width > largura && atual) { linhas.push(atual); atual = palavra; } else atual = teste;
+  }
+  if (atual) linhas.push(atual);
+  return linhas;
+}
+
+$('btnCartaz').addEventListener('click', async () => {
+  try { await gerarCartaz(); } catch (e) { avisar('Não foi possível gerar o cartaz: ' + e.message); }
+});
+
+async function gerarCartaz() {
+  const g = galeriaAtual;
+  const W = 1240, H = 1754; // A4 a 150 dpi
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const c = cv.getContext('2d');
+  c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#116ab0'; c.fillRect(0, 0, W, 28);
+  c.fillRect(0, H - 28, W, 28);
+  c.textAlign = 'center';
+
+  try {
+    const logo = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = 'img/logo.png'; });
+    const lw = 560, lh = lw * logo.height / logo.width;
+    c.drawImage(logo, (W - lw) / 2, 110, lw, lh);
+  } catch (e) { /* sem logo, segue */ }
+
+  c.fillStyle = '#116ab0';
+  c.font = '500 92px "Cormorant Garamond", Georgia, serif';
+  let y = 460;
+  for (const linha of quebrarTexto(c, g.nome, W - 200).slice(0, 3)) { c.fillText(linha, W / 2, y); y += 100; }
+
+  c.fillStyle = '#414042';
+  c.font = '600 46px Inter, Arial, sans-serif';
+  c.fillText('Escaneie para ver e escolher suas fotos', W / 2, y + 30);
+
+  const qrT = 760;
+  const q = document.createElement('canvas');
+  desenharQR(q, linkCliente(g), qrT);
+  const qy = y + 80;
+  c.drawImage(q, (W - qrT) / 2, qy);
+
+  let fim = qy + qrT + 70;
+  const senha = $('qrSenha').value.trim();
+  if (senha) {
+    c.fillStyle = '#f4f6f8';
+    c.beginPath(); c.roundRect((W - 640) / 2, fim - 62, 640, 96, 18); c.fill();
+    c.fillStyle = '#414042';
+    c.font = '600 54px Inter, Arial, sans-serif';
+    c.fillText('Senha: ' + senha, W / 2, fim + 6);
+    fim += 90;
+  }
+  c.fillStyle = '#7b7d80';
+  c.font = '400 32px Inter, Arial, sans-serif';
+  c.fillText('Ou digite no navegador: ' + linkCliente(g).replace(/^https?:\/\//, ''), W / 2, fim + 20);
+  c.fillStyle = '#939598';
+  c.font = '500 36px Inter, Arial, sans-serif';
+  c.fillText('PS Photoart · @psphotoartstd', W / 2, H - 90);
+
+  baixarCanvas(cv, 'cartaz-' + nomeSeguro(g.nome) + '.png');
 }

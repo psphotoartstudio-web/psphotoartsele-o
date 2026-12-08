@@ -63,11 +63,17 @@
           <div><label for="nCliente">Cliente</label><input id="nCliente" placeholder="Ex.: Ana Souza"></div>
           <div><label for="nData">Data do evento</label><input id="nData" type="date"></div>
           <div><label for="nLimite">Fotos no pacote</label><input id="nLimite" type="number" min="1" placeholder="Ex.: 50"></div>
+          <div><label for="nExtra">Valor por foto extra (R$, opcional)</label><input id="nExtra" type="number" min="0" step="0.01" placeholder="Ex.: 20"></div>
           <div><label for="nSenha">Senha do cliente *</label><input id="nSenha" required></div>
         </div>
         <div class="acoes"><button class="principal" type="submit">Criar galeria</button><button type="button" id="btnCancelarNova">Cancelar</button></div>
         <div id="erroNova" class="erro"></div>
       </form>
+
+      <div id="atencao" class="cartao atencao oculto">
+        <strong>Precisam de atenção</strong>
+        <div id="atencaoLista"></div>
+      </div>
 
       <h2 id="tituloLista">Suas galerias</h2>
       <div id="listaGalerias" class="cartoes-galeria"><p class="detalhe">Carregando…</p></div>
@@ -105,6 +111,24 @@
           <a id="btnAbrirCliente" class="botao" target="_blank" rel="noopener">Ver como o cliente</a>
         </div>
         <div id="gSenhaAviso" class="detalhe oculto" style="margin-top:10px"></div>
+        <label for="gExtra">Valor por foto extra (R$)</label>
+        <input id="gExtra" type="number" min="0" step="0.01" placeholder="Em branco = sem valor definido">
+      </div>
+
+      <div class="cartao">
+        <strong>QR code da galeria</strong>
+        <p class="detalhe">Para mostrar no evento ou imprimir: o cliente aponta a câmera do celular e abre a galeria.</p>
+        <div class="qr-linha">
+          <canvas id="qrCanvas" width="220" height="220"></canvas>
+          <div class="qr-lado">
+            <label for="qrSenha">Senha no cartaz (opcional)</label>
+            <input id="qrSenha" placeholder="Deixe em branco para não mostrar">
+            <div class="acoes">
+              <button id="btnQrPng">Baixar QR code (PNG)</button>
+              <button id="btnCartaz" class="principal">Baixar cartaz para imprimir</button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div class="cartao">
@@ -182,6 +206,7 @@
   <script src="separacao.js"></script>
   <script src="lut.js"></script>
   <script src="entrega.js"></script>
+  <script src="qrcode.js"></script>
   <script src="admin.js"></script>
 </body>
 </html>

@@ -60,3 +60,7 @@ window.addEventListener('resize', () => {
     });
   }, 200);
 });
+
+// WhatsApp do fotógrafo (para o cliente pedir fotos extras)
+const WHATS_FOTOGRAFO = '5547989262019';
+const reais = (v) => 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });

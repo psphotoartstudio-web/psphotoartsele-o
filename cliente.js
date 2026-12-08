@@ -49,6 +49,7 @@ async function entrar() {
   }
   guardar('senha_' + codigo, senha);
   galeria = data;
+  registrarAcesso();
   fotos = data.fotos || [];
   somenteLeitura = !!data.finalizada_em || new Date() > new Date(data.prazo_selecao);
   $('telaSenha').classList.add('oculto');
@@ -63,6 +64,17 @@ async function entrar() {
   const salva = codigo && ler('senha_' + codigo);
   if (salva) { senha = salva; await entrar(); }
 })();
+
+// ----- Registro de acesso (para o painel saber se o cliente já abriu) -----
+async function registrarAcesso() {
+  try {
+    const { data: { session } } = await sb.auth.getSession(); // o fotógrafo testando não conta
+    const jaContou = ler('acesso_' + codigo);
+    const { data } = await sb.rpc('registrar_acesso', { p_codigo: codigo, p_senha: senha, p_contar: !session && !jaContou });
+    guardar('acesso_' + codigo, '1');
+    if (data && data.valor_extra != null) { galeria.valor_extra = Number(data.valor_extra); atualizarContador(); }
+  } catch (e) { /* sem problema: só não registra */ }
+}
 
 // ----- Cabeçalho e contador -----
 function montarCabecalho() {
@@ -88,13 +100,33 @@ function montarCabecalho() {
 function atualizarContador() {
   const n = fotos.filter((f) => f.favorita).length;
   const lim = galeria.limite_fotos;
+  const extras = lim ? Math.max(0, n - lim) : 0;
   const el = $('contador');
-  el.textContent = lim ? `Você escolheu ${n} de ${lim} fotos` : `Você escolheu ${n} fotos`;
-  el.classList.toggle('passou', !!lim && n > lim);
+  let txt = lim ? `Você escolheu ${n} de ${lim} fotos` : `Você escolheu ${n} fotos`;
+  if (extras) txt += ` · ${extras} extra${extras > 1 ? 's' : ''}` + (galeria.valor_extra ? ` (${reais(extras * galeria.valor_extra)})` : '');
+  el.textContent = txt;
+  el.classList.toggle('passou', extras > 0);
   $('trilhaSel').classList.toggle('oculto', !lim);
-  $('trilhaSel').classList.toggle('passou', !!lim && n > lim);
+  $('trilhaSel').classList.toggle('passou', extras > 0);
   if (lim) $('barraSel').style.width = Math.min(100, 100 * n / lim) + '%';
+  $('btnExtras').classList.toggle('oculto', !lim);
 }
+
+$('btnExtras').addEventListener('click', () => {
+  const n = fotos.filter((f) => f.favorita).length;
+  const lim = galeria.limite_fotos || 0;
+  const extras = Math.max(0, n - lim);
+  let msg = `Olá, Paulo! Aqui é ${galeria.cliente || 'o cliente'}, da galeria "${galeria.nome}".\n`;
+  if (extras) {
+    msg += `Escolhi ${n} fotos e meu pacote inclui ${lim}, então quero incluir ${extras} foto${extras > 1 ? 's' : ''} extra${extras > 1 ? 's' : ''}`;
+    if (galeria.valor_extra) msg += ` (${reais(extras * galeria.valor_extra)})`;
+    msg += '.';
+  } else {
+    msg += `Meu pacote inclui ${lim} fotos e gostaria de incluir fotos extras.`;
+    if (galeria.valor_extra) msg += ` Pelo que vi, cada foto extra é ${reais(galeria.valor_extra)}.`;
+  }
+  window.open('https://wa.me/' + WHATS_FOTOGRAFO + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+});
 
 // ----- Grade -----
 function visiveis() {
@@ -253,7 +285,7 @@ $('btnFinalizar').addEventListener('click', async () => {
   if (!n) { avisar('Escolha pelo menos uma foto antes de finalizar.'); return; }
   const lim = galeria.limite_fotos;
   let msg = `Finalizar com ${n} fotos escolhidas? Depois disso não dá mais para alterar.`;
-  if (lim && n > lim) msg = `Você escolheu ${n} fotos, e o pacote inclui ${lim}. As ${n - lim} fotos extras podem ter custo adicional. Finalizar mesmo assim?`;
+  if (lim && n > lim) msg = `Você escolheu ${n} fotos, e o pacote inclui ${lim}. As ${n - lim} fotos extras ${galeria.valor_extra ? 'somam ' + reais((n - lim) * galeria.valor_extra) : 'podem ter custo adicional'}. Finalizar mesmo assim?`;
   if (!confirm(msg)) return;
   const { error } = await sb.rpc('finalizar_selecao', { p_codigo: codigo, p_senha: senha });
   if (error) { avisar(mensagemErro(error)); return; }

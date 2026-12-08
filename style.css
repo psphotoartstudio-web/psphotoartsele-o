@@ -339,3 +339,13 @@ html.embacado #grade, html.embacado #capa, html.embacado #imgGrande, html.embaca
 .aviso-captura { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; color: #fff; font-size: 18px; background: rgba(8,20,32,.55); pointer-events: none; }
 .aviso-captura.oculto { display: none; }
 @media print { body { display: none !important; } }
+
+/* Atenção, QR e extras */
+.atencao { border-color: #f0c36d; background: #fffaf0; }
+.atencao-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 12px 0; border-top: 1px solid #f0e3c4; }
+.atencao-linha:first-of-type { margin-top: 10px; }
+.atencao-linha .acoes { margin-top: 0; }
+.qr-linha { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; margin-top: 12px; }
+.qr-linha canvas { width: 160px; height: 160px; border: 1px solid var(--borda); border-radius: 10px; }
+.qr-lado { flex: 1; min-width: 240px; }
+.barra-sel #btnExtras { background: #fff; }
