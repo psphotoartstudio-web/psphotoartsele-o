@@ -75,8 +75,9 @@ function mostrarPainel() {
 async function carregarEstilosEnvio() {
   const { data } = await sb.from('presets').select('id, nome').order('nome');
   if (!data) return;
-  $('estiloEnvio').innerHTML = '<option value="">Sem edição (fotos já editadas)</option>' +
-    data.map((p) => `<option value="${p.id}">${esc(p.nome)}</option>`).join('');
+  const opcoes = data.map((p) => `<option value="${p.id}">${esc(p.nome)}</option>`).join('');
+  $('estiloEnvio').innerHTML = '<option value="">Sem edição (fotos já editadas)</option>' + opcoes;
+  $('estiloFinal').innerHTML = '<option value="">Escolha um estilo</option>' + opcoes;
 }
 
 async function lutEnvio() {

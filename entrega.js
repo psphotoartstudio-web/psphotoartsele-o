@@ -52,6 +52,7 @@ async function carregarEntrega() {
   $('btnMsgEntrega').classList.toggle('oculto', !entregue);
   $('btnProrrogar').classList.toggle('oculto', !entregue);
   $('btnApagarFinais').classList.toggle('oculto', !comFinal.length);
+  if (typeof desenharInstagram === 'function') desenharInstagram();
 }
 
 // ----- Enviar fotos finais -----
@@ -104,6 +105,22 @@ areaFinais.addEventListener('drop', (e) => {
 $('arquivosFinais').addEventListener('change', (e) => { enviarFinais([...e.target.files]); e.target.value = ''; });
 
 let enviandoFinais = false;
+
+// Envia uma foto final (e a miniatura) para o espaço "finais" e registra no banco
+async function subirFinal(gid, foto, nomeArquivo, blob, mini) {
+  const id = crypto.randomUUID();
+  const caminho = `${gid}/${id}.jpg`;
+  const op = { contentType: 'image/jpeg', cacheControl: '3600', upsert: false };
+  let r = await sb.storage.from('finais').upload(caminho, blob, op);
+  if (r.error) throw r.error;
+  r = await sb.storage.from('finais').upload(`${gid}/${id}_t.jpg`, mini, op);
+  if (r.error) throw r.error;
+  const { error } = await sb.from('fotos')
+    .update({ final_caminho: caminho, final_nome: nomeArquivo, final_tamanho: blob.size })
+    .eq('id', foto.id);
+  if (error) throw error;
+  if (foto.final_caminho) { try { await removerFinais([foto.final_caminho]); } catch (e) { console.warn(e); } }
+}
 async function enviarFinais(arquivos) {
   if (enviandoFinais) { avisar('Espere o envio atual terminar.'); return; }
   arquivos = arquivos.filter((f) => /^image\/(jpeg|png|webp)$/.test(f.type));
@@ -141,18 +158,7 @@ async function enviarFinais(arquivos) {
       const { arquivo, foto } = tarefas[proxima++];
       try {
         const { blob, mini } = await prepararFinal(arquivo, tamanho);
-        const id = crypto.randomUUID();
-        const caminho = `${gid}/${id}.jpg`;
-        const op = { contentType: 'image/jpeg', cacheControl: '3600', upsert: false };
-        let r = await sb.storage.from('finais').upload(caminho, blob, op);
-        if (r.error) throw r.error;
-        r = await sb.storage.from('finais').upload(`${gid}/${id}_t.jpg`, mini, op);
-        if (r.error) throw r.error;
-        const { error } = await sb.from('fotos')
-          .update({ final_caminho: caminho, final_nome: arquivo.name, final_tamanho: blob.size })
-          .eq('id', foto.id);
-        if (error) throw error;
-        if (foto.final_caminho) { try { await removerFinais([foto.final_caminho]); } catch (e) { console.warn(e); } }
+        await subirFinal(gid, foto, arquivo.name, blob, mini);
       } catch (e) {
         console.error(arquivo.name, e);
         falhas.push(arquivo.name);

@@ -349,3 +349,12 @@ html.embacado #grade, html.embacado #capa, html.embacado #imgGrande, html.embaca
 .qr-linha canvas { width: 160px; height: 160px; border: 1px solid var(--borda); border-radius: 10px; }
 .qr-lado { flex: 1; min-width: 240px; }
 .barra-sel #btnExtras { background: #fff; }
+
+/* Entrega: editar e enviar / Instagram */
+.fluxo { border: 1px solid var(--borda); border-radius: 12px; padding: 14px 16px; margin-top: 12px; background: #fafbfc; }
+.ig-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; max-height: 340px; overflow-y: auto; margin-top: 10px; padding: 2px; }
+.ig-foto { position: relative; padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; aspect-ratio: 1; background: #e9ecef; }
+.ig-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ig-foto.marcada { border-color: var(--destaque); }
+.ig-num { position: absolute; top: 4px; right: 4px; min-width: 22px; height: 22px; line-height: 22px; border-radius: 11px; background: var(--destaque); color: #fff; font-size: 12px; font-weight: 600; text-align: center; display: none; }
+.ig-foto.marcada .ig-num { display: block; }

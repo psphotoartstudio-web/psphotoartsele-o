@@ -170,7 +170,21 @@
 
       <div class="cartao">
         <strong>Entrega final</strong>
-        <p class="detalhe">Depois de editar as fotos escolhidas (pasta <strong>Editadas</strong>), arraste aqui. O site junta pelo nome do arquivo. O cliente baixa por 3 meses depois da entrega.</p>
+        <p class="detalhe">Depois do cliente escolher, você pode deixar o site editar com o seu estilo e já enviar tudo como foto final. O cliente baixa por 3 meses depois da entrega.</p>
+
+        <div class="fluxo">
+          <strong>Opção 1: editar e enviar de uma vez</strong>
+          <p class="detalhe">Escolha a pasta com as fotos originais (JPG). O site pega só as que o cliente escolheu, aplica o seu estilo e envia como final.</p>
+          <div class="campos">
+            <div><label for="estiloFinal">Estilo de edição</label><select id="estiloFinal"><option value="">Escolha um estilo</option></select></div>
+            <div><label for="fIntensidade">Intensidade: <span id="fIntValor">100%</span></label><input id="fIntensidade" type="range" min="0" max="150" value="100"></div>
+          </div>
+          <label class="marcar"><input id="fSoEscolhidas" type="checkbox" checked> Só as fotos escolhidas pelo cliente</label>
+          <label class="marcar"><input id="fSalvarCopia" type="checkbox"> Guardar também uma cópia em alta na pasta “Editadas” (no seu computador)</label>
+          <div class="acoes"><button id="btnEditarEnviar" class="principal">Escolher pasta, editar e enviar</button></div>
+        </div>
+
+        <p class="detalhe" style="margin-top:16px"><strong>Opção 2:</strong> se você já editou no Lightroom, arraste as fotos editadas na área abaixo. O site junta pelo nome do arquivo.</p>
         <label for="tamanhoFinal">Tamanho dos arquivos</label>
         <select id="tamanhoFinal">
           <option value="grande">Grande: 3600 px no lado maior (recomendado)</option>
@@ -194,6 +208,40 @@
       </div>
 
       <div class="cartao">
+        <strong>Fotos para o Instagram</strong>
+        <p id="igVazio" class="detalhe">Envie as fotos finais primeiro. Elas aparecem aqui para você escolher as melhores.</p>
+        <div id="igCorpo" class="oculto">
+          <p class="detalhe">Clique nas melhores fotos, na ordem em que quer postar. O site prepara no tamanho do Instagram e gera uma legenda-rascunho para você ajustar. Lembre de confirmar com o cliente que pode publicar.</p>
+          <div id="igGrade" class="ig-grade"></div>
+          <div id="igContagem" class="detalhe" style="margin:8px 0"></div>
+          <div class="campos">
+            <div><label for="igFormato">Formato</label>
+              <select id="igFormato">
+                <option value="fundo">Retrato 4:5, foto inteira com fundo desfocado</option>
+                <option value="corte">Retrato 4:5, cortando nas bordas</option>
+                <option value="original">Manter o formato original</option>
+              </select></div>
+            <div><label for="igTipo">Estilo da legenda</label>
+              <select id="igTipo">
+                <option value="curta">Curta</option>
+                <option value="historia">Contando a história</option>
+                <option value="contato">Chamada para contato</option>
+              </select></div>
+            <div><label for="igCliente">@ do cliente (opcional)</label><input id="igCliente" placeholder="@usuario"></div>
+            <div><label for="igLocal">Local (opcional)</label><input id="igLocal" placeholder="Ex.: Brusque"></div>
+          </div>
+          <label for="igLegenda">Legenda (rascunho, ajuste como quiser)</label>
+          <textarea id="igLegenda" class="lista-nomes" style="min-height:190px"></textarea>
+          <div class="acoes">
+            <button id="btnIgLegenda">Gerar nova legenda</button>
+            <button id="btnIgCopiar">Copiar legenda</button>
+            <button id="btnIgBaixar" class="principal" disabled>Baixar fotos prontas (ZIP)</button>
+          </div>
+          <div id="igStatus" class="detalhe" style="margin-top:8px"></div>
+        </div>
+      </div>
+
+      <div class="cartao">
         <button id="btnExcluir" class="perigo">Excluir galeria e todas as fotos</button>
       </div>
     </div>
@@ -205,7 +253,10 @@
   <script src="config.js"></script>
   <script src="separacao.js"></script>
   <script src="lut.js"></script>
+  <script src="zip.js"></script>
   <script src="entrega.js"></script>
+  <script src="fluxo.js"></script>
+  <script src="instagram.js"></script>
   <script src="qrcode.js"></script>
   <script src="admin.js"></script>
 </body>
