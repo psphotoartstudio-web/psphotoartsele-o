@@ -345,3 +345,42 @@ $('btnBaixarTodas').addEventListener('click', async () => {
   }
   botao.disabled = false;
 });
+
+
+// ===== Proteção contra captura de tela (dificulta; não existe bloqueio 100% em site) =====
+(function protecao() {
+  const html = document.documentElement;
+  let segurando = false, timer = null;
+  const ativa = () => $('telaEntrega').classList.contains('oculto') && !$('telaGaleria').classList.contains('oculto');
+
+  function embacar(on) {
+    if (on && !ativa()) return;
+    html.classList.toggle('embacado', on);
+    $('avisoCaptura').classList.toggle('oculto', !on);
+  }
+  function embacarPor(ms) {
+    embacar(true);
+    clearTimeout(timer);
+    timer = setTimeout(() => { if (!segurando && document.hasFocus()) embacar(false); }, ms);
+  }
+
+  // Tecla Windows/Cmd (começa Win+Shift+S, Cmd+Shift+3/4/5): embaça antes da captura
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Meta' || e.key === 'OS') { segurando = true; embacar(true); }
+    if (e.key === 'PrintScreen') { embacarPor(2500); try { navigator.clipboard.writeText(' ').catch(() => {}); } catch (x) {} }
+    if ((e.ctrlKey || e.metaKey) && ['p', 's'].includes(e.key.toLowerCase()) && ativa()) e.preventDefault();
+  });
+  document.addEventListener('keyup', (e) => {
+    if (e.key === 'Meta' || e.key === 'OS') { segurando = false; embacarPor(800); }
+    if (e.key === 'PrintScreen') { embacarPor(2500); try { navigator.clipboard.writeText(' ').catch(() => {}); } catch (x) {} }
+  });
+
+  // Saiu da janela/aba (ferramenta de recorte, gravador, troca de app): embaça até voltar
+  window.addEventListener('blur', () => embacar(true));
+  window.addEventListener('focus', () => { segurando = false; embacar(false); });
+  document.addEventListener('visibilitychange', () => embacar(document.hidden));
+
+  // Sem botão direito, arrastar ou segurar para salvar nas fotos da seleção
+  document.addEventListener('contextmenu', (e) => { if (ativa() && e.target.closest('#telaGaleria, #visualizador')) e.preventDefault(); });
+  document.addEventListener('dragstart', (e) => { if (ativa()) e.preventDefault(); });
+})();

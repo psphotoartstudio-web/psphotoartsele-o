@@ -331,3 +331,11 @@ input[type=file]::file-selector-button { font: inherit; border: 1px solid var(--
 /* Aviso por WhatsApp (painel) */
 .passos { margin: 8px 0 0 18px; color: var(--suave); font-size: 14px; }
 .passos li { margin: 2px 0; }
+
+/* Proteção contra captura de tela (galeria de seleção) */
+#telaGaleria, #visualizador { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#telaGaleria img, #visualizador img { -webkit-user-drag: none; }
+html.embacado #grade, html.embacado #capa, html.embacado #imgGrande, html.embacado #tira { filter: blur(34px); }
+.aviso-captura { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; color: #fff; font-size: 18px; background: rgba(8,20,32,.55); pointer-events: none; }
+.aviso-captura.oculto { display: none; }
+@media print { body { display: none !important; } }
