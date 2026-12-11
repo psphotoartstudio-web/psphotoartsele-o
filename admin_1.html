@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel do Fotógrafo · PS Photoart</title>
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="img/icone.png">
+  <meta name="theme-color" content="#116ab0">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="admin">
+
+  <!-- Login -->
+  <div id="telaLogin" class="caixa oculto">
+    <img class="logo-grande" src="img/logo.png" alt="PS Photoart">
+    <h1 style="text-align:center">Painel do fotógrafo</h1>
+    <p>Entre com o e-mail e a senha que você criou no Supabase.</p>
+    <form id="formLogin">
+      <label for="email">E-mail</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="senhaLogin">Senha</label>
+      <input id="senhaLogin" type="password" autocomplete="current-password" required>
+      <button class="principal" type="submit">Entrar</button>
+      <div id="erroLogin" class="erro"></div>
+    </form>
+  </div>
+
+  <!-- Painel -->
+  <div id="telaPainel" class="oculto">
+    <header class="topo">
+      <div class="marca"><img src="img/logo.png" alt="PS Photoart"> painel</div>
+      <div>
+        <button id="btnVoltar" class="oculto">← Galerias</button>
+        <a class="botao" href="editor.html">Estilos de edição</a>
+        <button id="btnSair">Sair</button>
+      </div>
+    </header>
+
+    <!-- Lista de galerias -->
+    <div id="vistaLista" class="painel">
+      <div class="saudacao">
+        <div>
+          <h1>Olá, Paulo!</h1>
+          <p class="detalhe">Veja o que cada galeria está esperando.</p>
+        </div>
+        <button id="btnNova" class="principal grande">+ Criar galeria</button>
+      </div>
+
+      <div class="resumo" id="resumo">
+        <button class="stat ativo" data-f="todas"><span>Galerias</span><strong id="sTodas">–</strong></button>
+        <button class="stat" data-f="aguardando"><span>Aguardando o cliente</span><strong id="sAguardando">–</strong></button>
+        <button class="stat" data-f="editar"><span>Para editar e entregar</span><strong id="sEditar">–</strong></button>
+        <button class="stat" data-f="entregues"><span>Entregues</span><strong id="sEntregues">–</strong></button>
+      </div>
+
+      <form id="formNova" class="cartao oculto">
+        <strong>Nova galeria</strong>
+        <div class="campos">
+          <div><label for="nNome">Nome do evento *</label><input id="nNome" required placeholder="Ex.: Casamento Ana e João"></div>
+          <div><label for="nCliente">Cliente</label><input id="nCliente" placeholder="Ex.: Ana Souza"></div>
+          <div><label for="nData">Data do evento</label><input id="nData" type="date"></div>
+          <div><label for="nLimite">Fotos no pacote</label><input id="nLimite" type="number" min="1" placeholder="Ex.: 50"></div>
+          <div><label for="nExtra">Valor por foto extra (R$, opcional)</label><input id="nExtra" type="number" min="0" step="0.01" placeholder="Ex.: 20"></div>
+          <div><label for="nSenha">Senha do cliente *</label><input id="nSenha" required></div>
+        </div>
+        <div class="acoes"><button class="principal" type="submit">Criar galeria</button><button type="button" id="btnCancelarNova">Cancelar</button></div>
+        <div id="erroNova" class="erro"></div>
+      </form>
+
+      <div id="atencao" class="cartao atencao oculto">
+        <strong>Precisam de atenção</strong>
+        <div id="atencaoLista"></div>
+      </div>
+
+      <h2 id="tituloLista">Suas galerias</h2>
+      <div id="listaGalerias" class="cartoes-galeria"><p class="detalhe">Carregando…</p></div>
+
+      <h2>Aviso no WhatsApp</h2>
+      <div class="cartao">
+        <p class="detalhe">Receba uma mensagem no seu WhatsApp quando um cliente finalizar a seleção.</p>
+        <ol class="passos">
+          <li>Salve nos contatos o número do CallMeBot (confira o número atual em callmebot.com).</li>
+          <li>Mande para ele: <strong>I allow callmebot to send me messages</strong></li>
+          <li>Ele responde com um código (apikey). Cole abaixo junto com o seu número.</li>
+        </ol>
+        <div class="campos">
+          <div><label for="avZap">Seu WhatsApp com DDI (ex.: +5547999999999)</label><input id="avZap" placeholder="+55..."></div>
+          <div><label for="avKey">Código (apikey)</label><input id="avKey" autocomplete="off"></div>
+        </div>
+        <div class="acoes">
+          <button id="btnSalvarAviso" class="principal">Salvar</button>
+          <button id="btnTestarAviso">Enviar mensagem de teste</button>
+        </div>
+        <div id="avStatus" class="detalhe" style="margin-top:8px"></div>
+      </div>
+    </div>
+
+    <!-- Uma galeria -->
+    <div id="vistaGaleria" class="painel oculto">
+      <h2 id="gTitulo"></h2>
+      <div class="cartao">
+        <div id="gDetalhe" class="detalhe"></div>
+        <label>Link para o cliente</label>
+        <input id="gLink" readonly>
+        <div class="acoes">
+          <button id="btnCopiarLink">Copiar link</button>
+          <button id="btnWhats">Copiar mensagem para WhatsApp</button>
+          <a id="btnAbrirCliente" class="botao" target="_blank" rel="noopener">Ver como o cliente</a>
+        </div>
+        <div id="gSenhaAviso" class="detalhe oculto" style="margin-top:10px"></div>
+        <label for="gExtra">Valor por foto extra (R$)</label>
+        <input id="gExtra" type="number" min="0" step="0.01" placeholder="Em branco = sem valor definido">
+      </div>
+
+      <div class="cartao">
+        <strong>QR code da galeria</strong>
+        <p class="detalhe">Para mostrar no evento ou imprimir: o cliente aponta a câmera do celular e abre a galeria.</p>
+        <div class="qr-linha">
+          <canvas id="qrCanvas" width="220" height="220"></canvas>
+          <div class="qr-lado">
+            <label for="qrSenha">Senha no cartaz (opcional)</label>
+            <input id="qrSenha" placeholder="Deixe em branco para não mostrar">
+            <div class="acoes">
+              <button id="btnQrPng">Baixar QR code (PNG)</button>
+              <button id="btnCartaz" class="principal">Baixar cartaz para imprimir</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cartao">
+        <strong>Enviar fotos</strong>
+        <p class="detalhe">Arraste as fotos em JPG aqui. O site cria versões leves com marca d'água para o cliente; os seus originais não saem do seu computador.</p>
+        <div id="areaEnvio" class="area-envio" style="margin-top:12px">
+          Arraste as fotos aqui ou clique para escolher
+          <input id="arquivos" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+        </div>
+        <div class="acoes">
+          <button id="btnPastaEnvio" class="principal">Escolher pasta</button>
+          <button id="btnRefazer">Refazer amostras das fotos que já estão aqui</button>
+        </div>
+        <label class="marcar"><input id="comLogo" type="checkbox" checked> Aplicar o logo (marca d'água) nas amostras</label>
+        <p id="avisoSemLogo" class="detalhe oculto">Sem o logo, o cliente pode salvar a amostra sem marca. Use só quando fizer sentido, por exemplo em galeria de cortesia.</p>
+        <label for="estiloEnvio">Aplicar estilo de edição nas fotos que o cliente vê</label>
+        <select id="estiloEnvio"><option value="">Sem edição (fotos já editadas)</option></select>
+        <label class="marcar"><input id="separarAuto" type="checkbox" checked> Separar automaticamente (descarta tremidas, olhos fechados e repetidas)</label>
+        <div id="statusEnvio" class="detalhe" style="margin-top:10px"></div>
+        <div class="progresso"><div id="barraEnvio"></div></div>
+      </div>
+
+      <div class="cartao">
+        <strong>Descarte</strong>
+        <p id="resumoDescarte" class="detalhe"></p>
+        <div class="acoes">
+          <button id="btnVerDescarte" class="oculto">Ver fotos descartadas</button>
+          <button id="btnReanalisar">Refazer separação</button>
+        </div>
+        <div id="gradeDescartadas" class="grade grade-descarte oculto"></div>
+      </div>
+
+      <div class="cartao">
+        <strong>Fotos escolhidas pelo cliente</strong>
+        <p id="gResumo" class="detalhe"></p>
+        <label>Nomes dos arquivos (para achar no Lightroom)</label>
+        <textarea id="gNomes" class="lista-nomes" readonly></textarea>
+        <div class="acoes">
+          <button id="btnCopiarNomes">Copiar nomes</button>
+          <button id="btnBaixarLista">Baixar lista (.txt)</button>
+          <button id="btnAtualizar">Atualizar</button>
+        </div>
+        <div id="gComentarios" style="margin-top:14px"></div>
+      </div>
+
+      <div class="cartao">
+        <strong>Entrega final</strong>
+        <p class="detalhe">Depois do cliente escolher, você pode deixar o site editar com o seu estilo e já enviar tudo como foto final. O cliente baixa por 3 meses depois da entrega.</p>
+
+        <div class="fluxo">
+          <strong>Opção 1: editar e enviar de uma vez</strong>
+          <p class="detalhe">Escolha a pasta com as fotos originais (JPG). O site pega só as que o cliente escolheu, aplica o seu estilo e envia como final.</p>
+          <div class="campos">
+            <div><label for="estiloFinal">Estilo de edição</label><select id="estiloFinal"><option value="">Escolha um estilo</option></select></div>
+            <div><label for="fIntensidade">Intensidade: <span id="fIntValor">100%</span></label><input id="fIntensidade" type="range" min="0" max="150" value="100"></div>
+          </div>
+          <label class="marcar"><input id="fSoEscolhidas" type="checkbox" checked> Só as fotos escolhidas pelo cliente</label>
+          <label class="marcar"><input id="fSalvarCopia" type="checkbox"> Guardar também uma cópia em alta na pasta “Editadas” (no seu computador)</label>
+          <div class="acoes"><button id="btnEditarEnviar" class="principal">Escolher pasta, editar e enviar</button></div>
+        </div>
+
+        <p class="detalhe" style="margin-top:16px"><strong>Opção 2:</strong> se você já editou no Lightroom, arraste as fotos editadas na área abaixo. O site junta pelo nome do arquivo.</p>
+        <label for="tamanhoFinal">Tamanho dos arquivos</label>
+        <select id="tamanhoFinal">
+          <option value="grande">Grande: 3600 px no lado maior (recomendado)</option>
+          <option value="media">Médio: 2400 px, ocupa menos espaço</option>
+          <option value="original">Original, sem reduzir (ocupa muito espaço)</option>
+        </select>
+        <div id="areaFinais" class="area-envio" style="margin-top:12px">
+          Arraste as fotos editadas aqui ou clique para escolher
+          <input id="arquivosFinais" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+        </div>
+        <div id="statusFinais" class="detalhe" style="margin-top:10px"></div>
+        <div class="progresso"><div id="barraFinais"></div></div>
+        <p id="entResumo" class="detalhe" style="margin-top:12px"></p>
+        <p id="entFaltando" class="detalhe"></p>
+        <div class="acoes">
+          <button id="btnLiberar" class="principal">Liberar entrega ao cliente</button>
+          <button id="btnMsgEntrega" class="oculto">Copiar mensagem de entrega</button>
+          <button id="btnProrrogar" class="oculto">Prorrogar 30 dias</button>
+          <button id="btnApagarFinais" class="perigo oculto">Apagar arquivos finais</button>
+        </div>
+      </div>
+
+      <div class="cartao">
+        <strong>Fotos para o Instagram</strong>
+        <p id="igVazio" class="detalhe">Envie as fotos finais primeiro. Elas aparecem aqui para você escolher as melhores.</p>
+        <div id="igCorpo" class="oculto">
+          <p class="detalhe">Clique nas melhores fotos, na ordem em que quer postar. O site prepara no tamanho do Instagram e gera uma legenda-rascunho para você ajustar. Lembre de confirmar com o cliente que pode publicar.</p>
+          <div id="igGrade" class="ig-grade"></div>
+          <div id="igContagem" class="detalhe" style="margin:8px 0"></div>
+          <div class="campos">
+            <div><label for="igFormato">Formato</label>
+              <select id="igFormato">
+                <option value="fundo">Retrato 4:5, foto inteira com fundo desfocado</option>
+                <option value="corte">Retrato 4:5, cortando nas bordas</option>
+                <option value="original">Manter o formato original</option>
+              </select></div>
+            <div><label for="igTipo">Estilo da legenda</label>
+              <select id="igTipo">
+                <option value="curta">Curta</option>
+                <option value="historia">Contando a história</option>
+                <option value="contato">Chamada para contato</option>
+              </select></div>
+            <div><label for="igCliente">@ do cliente (opcional)</label><input id="igCliente" placeholder="@usuario"></div>
+            <div><label for="igLocal">Local (opcional)</label><input id="igLocal" placeholder="Ex.: Brusque"></div>
+          </div>
+          <label for="igLegenda">Legenda (rascunho, ajuste como quiser)</label>
+          <textarea id="igLegenda" class="lista-nomes" style="min-height:190px"></textarea>
+          <div class="acoes">
+            <button id="btnIgLegenda">Gerar nova legenda</button>
+            <button id="btnIgCopiar">Copiar legenda</button>
+            <button id="btnIgBaixar" class="principal" disabled>Baixar fotos prontas (ZIP)</button>
+          </div>
+          <div id="igStatus" class="detalhe" style="margin-top:8px"></div>
+        </div>
+      </div>
+
+      <div class="cartao">
+        <button id="btnExcluir" class="perigo">Excluir galeria e todas as fotos</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="aviso" class="aviso oculto"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="config.js"></script>
+  <script src="separacao.js"></script>
+  <script src="lut.js"></script>
+  <script src="zip.js"></script>
+  <script src="entrega.js"></script>
+  <script src="fluxo.js"></script>
+  <script src="instagram.js"></script>
+  <script src="qrcode.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

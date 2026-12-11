@@ -480,6 +480,72 @@ async function enviar(arquivos) {
   carregarSelecao();
 }
 
+// ===== Refazer amostras (troca as amostras das fotos que já estão na galeria) =====
+$('btnRefazer').addEventListener('click', async () => {
+  if (enviando) { avisar('Espere o envio atual terminar.'); return; }
+  if (!window.showDirectoryPicker) { avisar('Use o Google Chrome ou o Edge no computador.'); return; }
+  let pasta;
+  try { pasta = await window.showDirectoryPicker({ mode: 'read' }); } catch (e) { return; }
+  const arquivos = [];
+  for await (const [nome, item] of pasta.entries()) {
+    if (item.kind === 'file' && /\.(jpe?g|png|webp)$/i.test(nome)) arquivos.push(await item.getFile());
+  }
+  const gid = galeriaAtual.id;
+  const fotos = await buscarTodas(() =>
+    sb.from('fotos').select('id, caminho, nome_arquivo').eq('galeria_id', gid));
+  const usadas = new Set(), tarefas = [];
+  for (const a of arquivos) {
+    const f = acharFoto(a, fotos);
+    if (!f || usadas.has(f.id)) continue;
+    usadas.add(f.id); tarefas.push({ arquivo: a, foto: f });
+  }
+  if (!tarefas.length) { avisar('Não achei nesta pasta nenhuma foto desta galeria. Os nomes precisam ser iguais.'); return; }
+  const marca = $('comLogo').checked;
+  if (!confirm(`Trocar as amostras de ${tarefas.length} fotos ${marca ? 'COM' : 'SEM'} o logo? As escolhas do cliente continuam.`)) return;
+
+  let lut = null;
+  try { lut = await lutEnvio(); } catch (e) { avisar('Não deu para carregar o estilo escolhido.'); return; }
+  enviando = true;
+  let feitos = 0; const falhas = [];
+  const status = () => {
+    $('statusEnvio').textContent = `Refazendo amostras ${feitos} de ${tarefas.length}… Não feche esta página.` +
+      (falhas.length ? ` (${falhas.length} com erro)` : '');
+    $('barraEnvio').style.width = (100 * feitos / tarefas.length) + '%';
+  };
+  status();
+  let prox = 0;
+  async function trab() {
+    while (prox < tarefas.length) {
+      const { arquivo, foto } = tarefas[prox++];
+      try {
+        const bmp = await createImageBitmap(arquivo, { imageOrientation: 'from-image' });
+        const grande = await reduzir(bmp, 1800, marca, 0.82, lut);
+        const mini = await reduzir(bmp, 500, marca, 0.75, lut);
+        bmp.close();
+        const id = crypto.randomUUID();
+        const caminho = `${gid}/${id}.jpg`;
+        const op = { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false };
+        let r = await sb.storage.from('previas').upload(caminho, grande, op);
+        if (r.error) throw r.error;
+        r = await sb.storage.from('previas').upload(`${gid}/${id}_t.jpg`, mini, op);
+        if (r.error) throw r.error;
+        const { error } = await sb.from('fotos').update({ caminho }).eq('id', foto.id);
+        if (error) throw error;
+        try { await sb.storage.from('previas').remove([foto.caminho, foto.caminho.replace(/\.jpg$/, '_t.jpg')]); }
+        catch (e) { console.warn('não apagou a amostra antiga', e); }
+      } catch (e) { console.error(arquivo.name, e); falhas.push(arquivo.name); }
+      feitos++; status();
+    }
+  }
+  await Promise.all([trab(), trab(), trab(), trab()]);
+  enviando = false;
+  const faltam = fotos.length - tarefas.length;
+  $('statusEnvio').textContent = `Pronto! ${tarefas.length - falhas.length} amostras refeitas ${marca ? 'com' : 'sem'} o logo.` +
+    (faltam > 0 ? ` ${faltam} fotos da galeria não estavam na pasta e ficaram como antes.` : '') +
+    (falhas.length ? ` Falharam: ${falhas.slice(0, 10).join(', ')}. Rode de novo.` : '');
+  carregarSelecao();
+});
+
 // ===== Separação automática =====
 async function aplicarSeparacao(gid) {
   const fotos = await buscarTodas(() =>
