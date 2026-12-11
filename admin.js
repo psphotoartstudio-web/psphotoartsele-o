@@ -317,6 +317,19 @@ area.addEventListener('drop', (e) => {
   e.preventDefault(); area.classList.remove('arrastando');
   enviar([...e.dataTransfer.files]);
 });
+$('comLogo').addEventListener('change', () => $('avisoSemLogo').classList.toggle('oculto', $('comLogo').checked));
+$('btnPastaEnvio').addEventListener('click', async () => {
+  if (!window.showDirectoryPicker) { avisar('Para escolher uma pasta, use o Google Chrome ou o Edge no computador. Nos outros, arraste as fotos.'); return; }
+  let pasta;
+  try { pasta = await window.showDirectoryPicker({ mode: 'read' }); } catch (e) { return; }
+  const lista = [];
+  for await (const [nome, item] of pasta.entries()) {
+    if (item.kind === 'file' && /\.(jpe?g|png|webp)$/i.test(nome)) lista.push(await item.getFile());
+  }
+  lista.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { numeric: true }));
+  if (!lista.length) { avisar('Não achei fotos JPG, PNG ou WEBP nesta pasta.'); return; }
+  enviar(lista);
+});
 $('arquivos').addEventListener('change', (e) => { enviar([...e.target.files]); e.target.value = ''; });
 
 // Marca d'água com o logo retangular da PS Photoart (img/marca-dagua.png)
@@ -382,8 +395,9 @@ function reduzir(bitmap, ladoMaior, comMarca, qualidade, lut) {
 async function enviarUma(file, gid, ordem, lut) {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
   const analise = $('separarAuto').checked ? analisarFoto(bitmap) : {};
-  const grande = await reduzir(bitmap, 1800, true, 0.82, lut);
-  const mini = await reduzir(bitmap, 500, true, 0.75, lut);
+  const marca = $('comLogo').checked;
+  const grande = await reduzir(bitmap, 1800, marca, 0.82, lut);
+  const mini = await reduzir(bitmap, 500, marca, 0.75, lut);
   bitmap.close();
 
   const id = crypto.randomUUID();
